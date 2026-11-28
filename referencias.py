@@ -28,26 +28,27 @@ def criar_modelos_referencia():
     x_face_con = X_FACE_PCB
     x_face_cpu = X_FACE_PCB + ESP_PCB_PLACA
     y_tras_pcb = y_borda_dir_pcb
-    y_frente_pcb = y_tras_pcb - 270.0
+    y_frente_pcb = y_tras_pcb - 246.5   # Comprimento real calibrado na foto c/ régua (~246.5 mm)
     z_base_pcb = z_base_pcb_real
 
+    # Contorno real calibrado: borda inferior reta = 130.0 mm, degrau traseiro = 17.5 mm, altura = 137.2 mm
     pts_pcb_exato = [
-        (y_frente_pcb,          z_base_pcb),
-        (y_frente_pcb + 32.5,   z_base_pcb),
-        (y_frente_pcb + 32.5,   z_base_pcb + 4.4),
-        (y_frente_pcb + 91.5,   z_base_pcb + 4.4),
-        (y_frente_pcb + 91.5,   z_base_pcb),
-        (y_tras_pcb - 17.7,     z_base_pcb),
-        (y_tras_pcb - 17.7,     z_base_pcb - 5.0),
-        (y_tras_pcb,            z_base_pcb - 5.0),
-        (y_tras_pcb,            z_base_pcb + 107.0),
-        (y_tras_pcb - 26.5,     z_base_pcb + 107.0),
-        (y_frente_pcb + 215.0,  z_base_pcb + 134.0),
-        (y_frente_pcb + 72.0,   z_base_pcb + 134.0),
-        (y_frente_pcb + 72.0,   z_base_pcb + 56.0),
-        (y_frente_pcb + 56.0,   z_base_pcb + 56.0),
-        (y_frente_pcb + 52.0,   z_base_pcb + 42.0),
-        (y_frente_pcb,          z_base_pcb + 42.0),
+        (y_frente_pcb,                   z_base_pcb),
+        (y_tras_pcb - 147.5 - 66.5,      z_base_pcb),
+        (y_tras_pcb - 147.5 - 66.5,      z_base_pcb + 4.4),
+        (y_tras_pcb - 147.5,             z_base_pcb + 4.4),
+        (y_tras_pcb - 147.5,             z_base_pcb),
+        (y_tras_pcb - 17.5,              z_base_pcb),
+        (y_tras_pcb - 17.5,              z_base_pcb - 5.0),
+        (y_tras_pcb,                     z_base_pcb - 5.0),
+        (y_tras_pcb,                     z_base_pcb + 107.0),
+        (y_tras_pcb - 26.5,              z_base_pcb + 107.0),
+        (y_tras_pcb - 50.0,              z_base_pcb + 137.2),
+        (y_tras_pcb - 198.0,             z_base_pcb + 137.2),
+        (y_tras_pcb - 198.0,             z_base_pcb + 56.0),
+        (y_tras_pcb - 210.0,             z_base_pcb + 56.0),
+        (y_tras_pcb - 214.0,             z_base_pcb + 42.0),
+        (y_frente_pcb,                   z_base_pcb + 42.0),
     ]
     pcb_obj = extrudar_perfil_2d_yz(
         "REF_PCB_Temp", pts_pcb_exato, x_face_con + (ESP_PCB_PLACA / 2.0), ESP_PCB_PLACA

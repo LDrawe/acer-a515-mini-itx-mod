@@ -25,7 +25,7 @@ from config import (
     PROF_DC_JACK_Y, ALT_ABINHA_DC_Z, DIAM_PLUG_L_FONTE,
     DIAM_BASE_STANDOFF, ALT_BASE_STANDOFF, DIAM_TOPO_STANDOFF,
     ALT_TOPO_STANDOFF, DIAM_FURO_PARAFUSO, X_FACE_PCB,
-    COORDENADAS_PARAFUSOS_PLACA,
+    COORDENADAS_PARAFUSOS_PLACA, STANDOFFS_COM_COLARINHO,
     z_junta_base, z_junta_topo, z_corte_horiz,
     y_ext_frente, y_ext_tras, y_junta_tras,
     x_junta_esq, x_junta_dir, z_base_c, z_topo_c,
@@ -337,14 +337,14 @@ def criar_prendedor_fio_42mm_modular(nome, x_face_dir, y_pos, z_pos, painel_lat_
 
 
 # ==============================================================================
-# 5. STANDOFFS FÊMEA DA PLACA-MÃE (P1, P2, P4, P5, P6)
+# 5. STANDOFFS FÊMEA DA PLACA-MÃE (4 PONTOS CALIBRADOS: P1, P2, P5, P6)
 # ==============================================================================
 def criar_standoffs_placa_mae(lat_esq_inf_f, lat_esq_inf_t, lat_esq_sup_f, lat_esq_sup_t, furos_map):
     standoffs = []
     for codigo_p, (yp, zp) in COORDENADAS_PARAFUSOS_PLACA.items():
         nome = f"12_{codigo_p}_Suporte_Parafuso_Placa"
+        tem_colarinho = codigo_p in STANDOFFS_COM_COLARINHO
         x_c_base = x_junta_esq + (ALT_BASE_STANDOFF / 2.0)
-        x_c_topo = X_FACE_PCB + (ALT_TOPO_STANDOFF / 2.0)
 
         partes = []
         bpy.ops.mesh.primitive_cylinder_add(
@@ -353,21 +353,24 @@ def criar_standoffs_placa_mae(lat_esq_inf_f, lat_esq_inf_t, lat_esq_sup_f, lat_e
         )
         partes.append(bpy.context.active_object)
 
-        bpy.ops.mesh.primitive_cylinder_add(
-            vertices=32, radius=DIAM_TOPO_STANDOFF / 2.0, depth=ALT_TOPO_STANDOFF,
-            location=(x_c_topo, yp, zp), rotation=(0.0, math.pi / 2.0, 0.0)
-        )
-        partes.append(bpy.context.active_object)
+        if tem_colarinho:
+            x_c_topo = X_FACE_PCB + (ALT_TOPO_STANDOFF / 2.0)
+            bpy.ops.mesh.primitive_cylinder_add(
+                vertices=32, radius=DIAM_TOPO_STANDOFF / 2.0, depth=ALT_TOPO_STANDOFF,
+                location=(x_c_topo, yp, zp), rotation=(0.0, math.pi / 2.0, 0.0)
+            )
+            partes.append(bpy.context.active_object)
 
         partes.append(criar_pino((x_junta_esq, yp, zp), rot_x, orientar_em_y=False, larg_custom=3.8))
 
         st_obj = unir_objetos(partes)
         st_obj.name = nome
 
-        prof_rosca = ALT_BASE_STANDOFF + ALT_TOPO_STANDOFF - 0.8
+        alt_topo_real = ALT_TOPO_STANDOFF if tem_colarinho else 0.0
+        prof_rosca = ALT_BASE_STANDOFF + alt_topo_real - 0.8
         bpy.ops.mesh.primitive_cylinder_add(
             vertices=28, radius=DIAM_FURO_PARAFUSO / 2.0, depth=prof_rosca + 1.0,
-            location=(X_FACE_PCB + ALT_TOPO_STANDOFF - (prof_rosca / 2.0) + 0.5, yp, zp),
+            location=(X_FACE_PCB + alt_topo_real - (prof_rosca / 2.0) + 0.5, yp, zp),
             rotation=(0.0, math.pi / 2.0, 0.0)
         )
         furo_rosca = bpy.context.active_object
@@ -400,16 +403,15 @@ def criar_suporte_chao_dc_jack_33mm(
     - Saída livre em -X para o cabo do DC Jack seguir direto pelo chão até a placa-mãe.
     """
     esp_batente_dir = 2.2
-    esp_batente_esq = 2.0
     esp_chao_berco  = 2.2
 
     x_fim_bloco = x_encosto_dir                                    # +64.0 mm (encostado na parede direita)
     x_ini_plug = x_encosto_dir - esp_batente_dir                   # +61.8 mm
     x_jun_plug_jack = x_ini_plug - COMP_CORPO_L_ABAIXO_Z           # +41.4 mm
     x_fim_jack = x_jun_plug_jack - COMP_CORRIGIDO_JACK_Z           # +28.0 mm
-    x_ini_bloco = x_fim_jack - esp_batente_esq                     # +26.0 mm
+    x_ini_bloco = x_fim_jack                                       # +28.0 mm (saída 100% aberta em -X p/ os fios!)
 
-    comp_total_x = x_fim_bloco - x_ini_bloco                       # 38.0 mm
+    comp_total_x = x_fim_bloco - x_ini_bloco                       # 36.0 mm
     x_c_total = (x_ini_bloco + x_fim_bloco) / 2.0
 
     larg_bloco_y = LARG_CORRIGIDA_JACK_X + 6.0                     # 17.4 mm (cabe nos 22.6 mm entre fan e frente)
@@ -426,14 +428,15 @@ def criar_suporte_chao_dc_jack_33mm(
     z_eixo_plug = z_chao_base + esp_chao_berco + (DIAM_PLUG_L_FONTE / 2.0)
     z_base_jack = z_eixo_plug - (PROF_DC_JACK_Y / 2.0)
 
-    # 1. Berço do DC Jack do notebook (13.4 mm em X por 11.4 mm em Y, aberto por cima em +Z)
+    # 1. Berço do DC Jack do notebook (13.4 mm em X por 11.4 mm em Y, 100% aberto em +Z e na saída -X dos fios!)
     alt_corte_jack_z = alt_bloco_z + 4.0
     z_corte_jack_c   = z_base_jack + (alt_corte_jack_z / 2.0)
-    x_c_jack = (x_fim_jack + x_jun_plug_jack) / 2.0
+    sobre_saida_x    = 3.0  # Estende além de x_fim_jack em -X removendo qualquer quina a 90° nos fios!
+    x_c_jack = ((x_fim_jack - sobre_saida_x) + x_jun_plug_jack) / 2.0
 
     bpy.ops.mesh.primitive_cube_add(size=1, location=(x_c_jack, y_centro, z_corte_jack_c))
     c_jack = bpy.context.active_object
-    c_jack.scale = (COMP_CORRIGIDO_JACK_Z, LARG_CORRIGIDA_JACK_X, alt_corte_jack_z)
+    c_jack.scale = (COMP_CORRIGIDO_JACK_Z + sobre_saida_x, LARG_CORRIGIDA_JACK_X, alt_corte_jack_z)
     aplicar_booleana(bloco, c_jack, 'DIFFERENCE')
 
     # 2. Rasgo das abinhas laterais de travamento do DC Jack (a 4.0 mm da face esquerda -X do jack)
@@ -443,13 +446,7 @@ def criar_suporte_chao_dc_jack_33mm(
     c_abinhas.scale = (ALT_ABINHA_DC_Z, LARG_CORRIGIDA_JACK_X + 8.0, alt_corte_jack_z)
     aplicar_booleana(bloco, c_abinhas, 'DIFFERENCE')
 
-    # 3. Passagem livre em -X para os fios do DC Jack seguirem pelo chão até a placa-mãe
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(x_fim_jack - 1.0, y_centro, z_corte_jack_c + 1.0))
-    c_fios_jack = bpy.context.active_object
-    c_fios_jack.scale = (esp_batente_esq + 4.0, 7.8, alt_corte_jack_z)
-    aplicar_booleana(bloco, c_fios_jack, 'DIFFERENCE')
-
-    # 4. Berço cilíndrico + abertura superior para o corpo de 20.4 mm do Plugue L (Ø 11.5 mm)
+    # 3. Berço cilíndrico + abertura superior para o corpo de 20.4 mm do Plugue L (Ø 11.5 mm)
     x_c_plug = (x_jun_plug_jack + x_ini_plug) / 2.0
     bpy.ops.mesh.primitive_cylinder_add(
         vertices=36, radius=DIAM_PLUG_L_FONTE / 2.0, depth=COMP_CORPO_L_ABAIXO_Z + 0.8,
@@ -465,7 +462,7 @@ def criar_suporte_chao_dc_jack_33mm(
     c_topo_plug.scale = (COMP_CORPO_L_ABAIXO_Z + 0.8, DIAM_PLUG_L_FONTE - 0.6, alt_bloco_z)
     aplicar_booleana(bloco, c_topo_plug, 'DIFFERENCE')
 
-    # 5. Canal lateral de 90° no cotovelo (próximo a +X) para o cabo da fonte sair livremente em Y
+    # 4. Canal lateral de 90° no cotovelo (próximo a +X) para o cabo da fonte sair livremente em Y
     x_eixo_cotovelo = x_ini_plug - (DIAM_PLUG_L_FONTE / 2.0)
     diam_saida_cabo_l = DIAM_PLUG_L_FONTE - 1.0  # 10.5 mm
     bpy.ops.mesh.primitive_cylinder_add(
@@ -482,10 +479,10 @@ def criar_suporte_chao_dc_jack_33mm(
     c_topo_cotovelo.scale = (diam_saida_cabo_l, larg_bloco_y + 8.0, alt_bloco_z)
     aplicar_booleana(bloco, c_topo_cotovelo, 'DIFFERENCE')
 
-    # 6. Pinos de fixação no chão (01A_Base_Frontal)
+    # 5. Pinos de fixação no chão (01A_Base_Frontal)
     if painel_chao_alvo is not None and furos_map is not None:
         pinos_chao = []
-        for px_pino in [x_encosto_dir - 10.0, x_ini_bloco + 9.0]:
+        for px_pino in [x_encosto_dir - 10.0, x_ini_bloco + 7.5]:
             pinos_chao.append(criar_pino((px_pino, y_centro, z_chao_base), rot_z, orientar_em_y=False))
             furos_map[painel_chao_alvo].append(
                 criar_furo((px_pino, y_centro, z_chao_base), rot_z, orientar_em_y=False)

@@ -90,18 +90,19 @@ COMP_REBAIXO_SWITCH_Y = 23.5    # Comprimento do berço interno abaixo do teto
 PAREDE_Z_SWITCH_FAN = 2.4       # Parede afinada p/ a porca dar rosca com a tampa retrátil
 X_SWITCH_FANS = -36.0           # Alocado entre o botão Power (-53.5) e a placa USB (-26.6)
 
-# 10. Standoffs Fêmea da Placa-Mãe (P1, P2, P4, P5, P6)
+# 10. Standoffs Fêmea da Placa-Mãe (4 pontos calibrados pela foto c/ régua: P1, P2, P5, P6 — sem P3 e sem P4)
 DIAM_BASE_STANDOFF = 5.5
-ALT_BASE_STANDOFF  = 4.5
-DIAM_TOPO_STANDOFF = 3.5
-ALT_TOPO_STANDOFF  = 1.0
-DIAM_FURO_PARAFUSO = 2.0
+ALT_BASE_STANDOFF  = 4.5          # OBRIGATÓRIO 4.5 mm (conectores na face -X avançam até 4.0 mm!)
+DIAM_TOPO_STANDOFF = 3.65         # Colarinho p/ P5/P6 (furos de 4.0 mm na placa, mais justo que 3.5 mm)
+ALT_TOPO_STANDOFF  = 1.0          # P1 e P2 (furos de 3.0 mm) usam topo plano SEM colarinho
+DIAM_FURO_PARAFUSO = 2.0          # Imprime ~1.6 mm no PETG -> rosca firme p/ parafusos M2.0
 RAIO_FURO_PLACA    = 2.0
+STANDOFFS_COM_COLARINHO = {"P5", "P6"}
 
 X_JUNTA_ESQ_INTERNA = -LARGURA_X / 2.0 + ESP_PAREDE        # -64.0 mm
 X_FACE_PCB = X_JUNTA_ESQ_INTERNA + ALT_BASE_STANDOFF       # -59.5 mm
 ESP_PCB_PLACA = 1.5
-ESP_RASGO_PCB = 1.7
+ESP_RASGO_PCB = 1.95      # Folga calibrada p/ PETG receber o PCB de 1.5 mm sem travar
 PROF_RASGO_PCB = 3.2
 
 MOSTRAR_MODELOS_REFERENCIA = True
@@ -134,8 +135,9 @@ ACIMA_PCB_USB3 = 3.5
 AFUNDADO_PCB_USB3 = LARG_TOTAL_USB3 - ACIMA_PCB_USB3  # 2.5 mm
 
 DIST_USB3_SD = 4.0
-ALT_SD = 27.4
-LARG_SD = 3.0
+ALT_SD_NOMINAL = 27.4
+ALT_SD = 28.2             # +0.8 mm de folga no comprimento do leitor SD Card
+LARG_SD = 3.6             # +0.6 mm de folga na largura do leitor SD Card
 
 pos_borda_sup_buraco_rj45 = 0.0
 c_rj45 = pos_borda_sup_buraco_rj45 + (COMP_FURO_CABO_RJ45 / 2.0)                        # 6.00 mm
@@ -146,13 +148,22 @@ c_hdmi = pos_borda_hdmi + (ALT_HDMI / 2.0)                                      
 pos_borda_usb3 = pos_borda_hdmi + ALT_HDMI + DIST_HDMI_USB3                             # 51.80 mm
 c_usb3 = pos_borda_usb3 + (ALT_USB3 / 2.0)                                              # 58.40 mm
 pos_borda_sd = pos_borda_usb3 + ALT_USB3 + DIST_USB3_SD                                 # 69.00 mm
-c_sd = pos_borda_sd + (ALT_SD / 2.0)                                                    # 82.70 mm
+c_sd = pos_borda_sd + (ALT_SD_NOMINAL / 2.0)                                            # 82.70 mm (centro preservado!)
 
 # 12. Plaquinha USB 2.0 + P2 em formato de "L" + LEDs Indicadores
 LARG_USB2, ALT_USB2 = 13.2, 6.2
 DIST_ENTRE_BORDAS_USB2 = 7.7
 DIST_BORDA_USB2_P2 = 9.5
 DIAM_P2 = 6.0
+LARG_CORPO_QUAD_P2_X = 7.6    # 7.1 mm reais + 0.5 mm folga PETG
+ALT_CORPO_QUAD_P2_Y  = 6.2    # 5.0 mm reais + folga nos dois lados
+DIST_INICIO_QUAD_P2_Z = 1.5   # Corpo quadrado começa 1.5 mm abaixo da boca do P2
+
+# Conector branco do cabo flat (FPC) na extremidade da cauda em "L"
+COMP_FPC_CAUDA_X      = 6.2   # 5.0 mm reais + folga lateral
+ALT_FPC_CAUDA_Y       = 2.8   # 2.0 mm reais acima da face +Y do PCB + folga
+DIST_BORDA_PCB_FPC_Z  = 1.0   # Começa 1.0 mm abaixo da borda frontal do PCB
+
 COMP_TOTAL_PLACA_USB_X = 82.1
 COMP_CAUDA_L_USB_X     = 21.5
 COMP_BERCO_ANTES_DESC  = 60.6
@@ -162,10 +173,10 @@ LARG_CORPO_USB_Y       = 17.0
 
 LARG_PECA_LED_X  = 11.5
 PROF_PECA_LED_Y  = 7.0
-LARG_JANELA_LED  = 3.0        # Comprimento em Y (apontado para cima)
+LARG_JANELA_LED  = 3.0        # Comprimento em Y (alinhado na parte de baixo -Y dos USBs)
 ALT_JANELA_LED   = 1.5        # Largura em X
 DIST_JANELAS_LED = 2.7
-PROF_REBAIXO_LED = 4.0
+PROF_REBAIXO_LED = 4.2
 
 ESP_PILAR_ESQ_USB = 5.0
 ESP_PILAR_DIR_USB = 3.5
@@ -215,14 +226,13 @@ rot_z = (0.0, 0.0, 0.0)
 rot_y = (math.pi / 2.0, 0.0, 0.0)
 rot_x = (0.0, math.pi / 2.0, 0.0)
 
-z_base_pcb_real = z_junta_base + 27.0               # 47.0 mm
-z_fundo_degrau_177 = z_base_pcb_real - 5.0          # 42.0 mm
+z_base_pcb_real = z_junta_base + 27.0               # 47.0 mm (borda reta inferior de 130 mm)
+z_fundo_degrau_177 = z_base_pcb_real - 5.0          # 42.0 mm (degrau traseiro de 17.5 mm)
 z_topo_borda_112 = z_fundo_degrau_177 + 112.0       # 154.0 mm
-z_topo_pcb_134 = z_base_pcb_real + 134.0            # 181.0 mm
+z_topo_pcb_real = z_base_pcb_real + 137.2           # 184.2 mm (altura real medida na foto c/ régua)
 z_vale_59cm = z_base_pcb_real + 4.4                 # 51.4 mm
 
-y_borda_dir_pcb = y_junta_tras + 1.5                # +147.5 mm
-y_quina_topo_dir_p1 = y_borda_dir_pcb - 55.0
+y_borda_dir_pcb = y_junta_tras + 1.5                # +147.5 mm (borda reta traseira do I/O)
 
 z_topo_rj45 = z_topo_borda_112 - BORDA_LAT_CARCACA_RJ45  # 152.0 mm
 z_rj45_real = z_topo_rj45 - c_rj45                  # 146.00 mm
@@ -231,25 +241,26 @@ z_hdmi_real = z_topo_rj45 - c_hdmi                  # 113.30 mm
 z_usb3_real = z_topo_rj45 - c_usb3                  #  93.60 mm
 z_sd_real   = z_topo_rj45 - c_sd                    #  69.30 mm
 
-y_p1 = y_quina_topo_dir_p1 - (2.0 + RAIO_FURO_PLACA)
-z_p1 = z_topo_pcb_134 - (2.0 + RAIO_FURO_PLACA)
+# Coordenadas calibradas 1:1 pela foto ortogonal com régua (alinhadas 0.0° à borda traseira do I/O):
+#   P1: 54.9 mm da borda traseira | 132.9 mm acima da borda reta inferior (furo Ø 3.0 mm)
+#   P2: 108.8 mm da borda traseira | 133.4 mm acima da borda reta inferior (furo Ø 3.0 mm)
+#   P5: 116.5 mm da borda traseira |   3.0 mm acima da borda reta inferior (furo Ø 4.0 mm)
+#   P6: 183.5 mm da borda traseira |  48.1 mm acima da borda reta inferior (furo Ø 4.0 mm)
+y_p1 = y_borda_dir_pcb - 54.9                       #  92.60 mm
+z_p1 = z_base_pcb_real + 132.9                      # 179.90 mm
 
-y_p2 = y_p1 - (52.0 + 2.0 * RAIO_FURO_PLACA)
-z_p2 = z_topo_pcb_134 - (2.0 + RAIO_FURO_PLACA)
+y_p2 = y_borda_dir_pcb - 108.8                      #  38.70 mm
+z_p2 = z_base_pcb_real + 133.4                      # 180.40 mm
 
-y_p4 = y_borda_dir_pcb - (2.0 + RAIO_FURO_PLACA)
-z_p4 = z_fundo_degrau_177 + RAIO_FURO_PLACA
+y_p5 = y_borda_dir_pcb - 116.5                      #  31.00 mm
+z_p5 = z_base_pcb_real + 3.0                        #  50.00 mm
 
-y_p5 = y_borda_dir_pcb - (112.5 + RAIO_FURO_PLACA)
-z_p5 = z_base_pcb_real + (2.7 + RAIO_FURO_PLACA)
-
-y_p6 = y_borda_dir_pcb - (177.0 + RAIO_FURO_PLACA)
-z_p6 = z_vale_59cm + (41.0 + RAIO_FURO_PLACA)
+y_p6 = y_borda_dir_pcb - 183.5                      # -36.00 mm
+z_p6 = z_base_pcb_real + 48.1                       #  95.10 mm
 
 COORDENADAS_PARAFUSOS_PLACA = {
     "P1": (y_p1, z_p1),
     "P2": (y_p2, z_p2),
-    "P4": (y_p4, z_p4),
     "P5": (y_p5, z_p5),
     "P6": (y_p6, z_p6),
 }

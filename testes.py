@@ -24,7 +24,8 @@ from config import (
     ESP_PCB_PLACA, ESP_RASGO_PCB, PROF_RASGO_PCB,
     DIAM_BASE_STANDOFF, ALT_BASE_STANDOFF, DIAM_TOPO_STANDOFF,
     ALT_TOPO_STANDOFF, DIAM_FURO_PARAFUSO,
-    COORDENADAS_PARAFUSOS_PLACA, y_p6, z_p4,
+    COORDENADAS_PARAFUSOS_PLACA, STANDOFFS_COM_COLARINHO,
+    y_p6, z_base_pcb_real, y_borda_dir_pcb, z_fundo_degrau_177, z_topo_borda_112,
     LARG_MOD_TOPO_Y, X_INI_MOD_TOPO, X_FIM_MOD_TOPO,
     X_BOTAO_POWER, X_SWITCH_FANS, x_junta_dir, ESP_PILAR_DIR_USB,
     rot_z, X_GRADE_TESTES_COL1, X_GRADE_TESTES_GRAFO,
@@ -134,9 +135,9 @@ def criar_pecas_de_teste():
     pecas_teste.append(teste_01_fonte)
 
     # --------------------------------------------------------------------------
-    # PEÇA DE TESTE 02: RÉGUA DAS 5 CONEXÕES (COM A CASINHA DE 7.0mm DO RJ45)
+    # PEÇA DE TESTE 02: RÉGUA DAS 5 CONEXÕES (COM TRILHA ESTENDIDA PÓS-SD + ALÍVIO BORDA RJ45)
     # --------------------------------------------------------------------------
-    larg_t02_x = 114.0
+    larg_t02_x = 128.0
     comp_t02_y = 22.0
     esp_t02_z  = 6.0
     y_t02 = 65.0
@@ -149,7 +150,7 @@ def criar_pecas_de_teste():
     bpy.ops.object.transform_apply(scale=True)
 
     y_eixo_pcb_t02 = y_t02 - 1.0
-    x_zero_rj_t02  = x_col - 48.0
+    x_zero_rj_t02  = x_col - 54.0
     cx_rj_t = x_zero_rj_t02 + c_rj45
 
     def pts_rj45_xy_teste(folga=0.0):
@@ -173,10 +174,10 @@ def criar_pecas_de_teste():
         "Casinha_T02", pts_rj45_xy_teste(folga=1.6), esp_t02_z - 0.5, PROF_CASINHA_RJ45_Y + 0.5
     )
     bpy.ops.mesh.primitive_cube_add(
-        size=1, location=(cx_rj_t, y_eixo_pcb_t02 - 2.0, esp_t02_z + (PROF_CASINHA_RJ45_Y / 2.0))
+        size=1, location=(cx_rj_t, y_eixo_pcb_t02 - 1.2, esp_t02_z + (PROF_CASINHA_RJ45_Y / 2.0))
     )
     alivio_rj_t02 = bpy.context.active_object
-    alivio_rj_t02.scale = (COMP_CARCACA_RJ45 + 6.0, 7.5, PROF_CASINHA_RJ45_Y + 2.0)
+    alivio_rj_t02.scale = (COMP_CARCACA_RJ45 + 6.0, 7.6, PROF_CASINHA_RJ45_Y + 2.0)
     aplicar_booleana(casinha_t02, alivio_rj_t02, 'DIFFERENCE')
     aplicar_booleana(teste_02_portas, casinha_t02, 'UNION')
 
@@ -220,18 +221,50 @@ def criar_pecas_de_teste():
     cortes_t02.append(u3_t)
 
     cx_sd_t = x_zero_rj_t02 + c_sd
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(cx_sd_t, y_eixo_pcb_t02 - (LARG_SD / 2.0), z_c_t02))
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(cx_sd_t, y_eixo_pcb_t02 - ((LARG_SD - 0.3) / 2.0), z_c_t02))
     sd_t = bpy.context.active_object
-    sd_t.scale = (ALT_SD, LARG_SD, esp_t02_z * 3.0)
+    sd_t.scale = (ALT_SD, LARG_SD + 0.3, esp_t02_z * 3.0)
     cortes_t02.append(sd_t)
 
     aplicar_booleana(teste_02_portas, unir_objetos(cortes_t02), 'DIFFERENCE')
 
+    # Alívios internos idênticos ao espelho principal (borda do RJ45, USB-C e contorno HDMI/USB3/SD)
     bpy.ops.mesh.primitive_cube_add(
-        size=1, location=(x_col, y_eixo_pcb_t02 + (ESP_PCB_PLACA / 2.0), esp_t02_z - (PROF_RASGO_PCB / 2.0) + 0.2)
+        size=1, location=(cx_rj_t, y_eixo_pcb_t02 - 1.2, esp_t02_z - 1.0)
+    )
+    rel_rj_t02 = bpy.context.active_object
+    rel_rj_t02.scale = (COMP_CARCACA_RJ45 + 2.0, 7.4, 2.4)
+    aplicar_booleana(teste_02_portas, rel_rj_t02, 'DIFFERENCE')
+
+    bpy.ops.mesh.primitive_cube_add(
+        size=1, location=(cx_uc_t, y_eixo_pcb_t02 - 2.0, esp_t02_z - 0.75)
+    )
+    rel_uc_t02 = bpy.context.active_object
+    rel_uc_t02.scale = (ALT_USBC + 3.0, 4.8, 1.8)
+    aplicar_booleana(teste_02_portas, rel_uc_t02, 'DIFFERENCE')
+
+    x_ini_rel_t02 = x_zero_rj_t02 + 28.0
+    x_fim_rel_t02 = x_zero_rj_t02 + 114.0  # Passa +17.6 mm além do fim do SD Card!
+    bpy.ops.mesh.primitive_cube_add(
+        size=1, location=((x_ini_rel_t02 + x_fim_rel_t02) / 2.0, y_eixo_pcb_t02 - 0.3, esp_t02_z - 0.7)
+    )
+    rel_cont_t02 = bpy.context.active_object
+    rel_cont_t02.scale = (x_fim_rel_t02 - x_ini_rel_t02, 7.4, 1.6)
+    aplicar_booleana(teste_02_portas, rel_cont_t02, 'DIFFERENCE')
+
+    # Rasgo contínuo de 1.95 mm estendido além da ponta do SD Card (cobre os 112 mm + folga!)
+    x_ini_rasgo_t02 = x_zero_rj_t02 - 3.5
+    x_fim_rasgo_t02 = x_zero_rj_t02 + 115.0  # 18.6 mm após o fim do SD Card!
+    bpy.ops.mesh.primitive_cube_add(
+        size=1,
+        location=(
+            (x_ini_rasgo_t02 + x_fim_rasgo_t02) / 2.0,
+            y_eixo_pcb_t02 + (ESP_PCB_PLACA / 2.0),
+            esp_t02_z - (PROF_RASGO_PCB / 2.0) + 0.2,
+        ),
     )
     rasgo_pcb_t02 = bpy.context.active_object
-    rasgo_pcb_t02.scale = (larg_t02_x - 8.0, ESP_RASGO_PCB, PROF_RASGO_PCB + 0.4)
+    rasgo_pcb_t02.scale = (x_fim_rasgo_t02 - x_ini_rasgo_t02, ESP_RASGO_PCB, PROF_RASGO_PCB + 0.4)
     aplicar_booleana(teste_02_portas, rasgo_pcb_t02, 'DIFFERENCE')
     pecas_teste.append(teste_02_portas)
 
@@ -266,10 +299,10 @@ def criar_pecas_de_teste():
     pecas_teste.append(teste_03b_trava)
 
     # --------------------------------------------------------------------------
-    # PEÇA DE TESTE 04: NOVO SUPORTE DE CHÃO DO DC JACK + PLUGUE L (EM Z = 0, ROTACIONADO 180°)
+    # PEÇA DE TESTE 04: NOVO SUPORTE DE CHÃO DO DC JACK + PLUGUE L (SAÍDA LIVRE EM -X!)
     # --------------------------------------------------------------------------
     teste_04_dc = criar_suporte_chao_dc_jack_33mm(
-        "TESTE_04_Suporte_DC_Jack_33mm", x_col + 19.0, -70.0, 0.0, painel_chao_alvo=None
+        "TESTE_04_Suporte_DC_Jack_33mm", x_col + 18.0, -70.0, 0.0, painel_chao_alvo=None
     )
     pecas_teste.append(teste_04_dc)
 
@@ -314,55 +347,81 @@ def criar_pecas_de_teste():
     pecas_teste.append(t06d)
 
     # --------------------------------------------------------------------------
-    # PEÇA DE TESTE 07: GRAFO LEVE DOS 5 PARAFUSOS DA PLACA (EM COLUNA EXCLUSIVA!)
+    # PEÇA DE TESTE 07: GRAFO CALIBRADO DOS 4 PARAFUSOS (P1, P2, P5, P6) + BARRA-GUIA DO I/O!
     # --------------------------------------------------------------------------
     x_grafo_base = X_GRADE_TESTES_GRAFO  # +530.0 mm (completamente livre das outras peças!)
     y_grafo_base = -65.0
     partes_grafo = []
     furos_grafo  = []
 
-    pts_grafo_xy = {
-        cod: (x_grafo_base + yp - y_p6, y_grafo_base + zp - z_p4)
-        for cod, (yp, zp) in COORDENADAS_PARAFUSOS_PLACA.items()
-    }
+    def _pt_g(yp, zp):
+        return (x_grafo_base + (yp - y_p6), y_grafo_base + (zp - z_base_pcb_real))
 
-    arestas_grafo = [("P6", "P2"), ("P6", "P5"), ("P2", "P5"), ("P2", "P1"), ("P5", "P4"), ("P1", "P4")]
+    pts_grafo_xy = {cod: _pt_g(yp, zp) for cod, (yp, zp) in COORDENADAS_PARAFUSOS_PLACA.items()}
+
+    # Pontos da barra-guia reta representando a borda traseira do I/O (RJ45 -> SD Card)
+    # Permite validar visualmente que a placa fica a 0.0° com o painel traseiro!
+    pt_io_topo = _pt_g(y_borda_dir_pcb, z_topo_borda_112)
+    pt_io_base = _pt_g(y_borda_dir_pcb, z_fundo_degrau_177)
+    pts_ext = dict(pts_grafo_xy)
+    pts_ext["IO_TOPO"] = pt_io_topo
+    pts_ext["IO_BASE"] = pt_io_base
+
+    arestas_grafo = [
+        ("P6", "P2"), ("P6", "P5"), ("P2", "P5"), ("P2", "P1"), ("P1", "P5"),
+        ("P1", "IO_TOPO"), ("P5", "IO_BASE"), ("IO_TOPO", "IO_BASE"),
+    ]
     alt_haste_g = 2.6
     for a1, a2 in arestas_grafo:
-        x1, y1 = pts_grafo_xy[a1]
-        x2, y2 = pts_grafo_xy[a2]
+        x1, y1 = pts_ext[a1]
+        x2, y2 = pts_ext[a2]
         comp_h = math.hypot(x2 - x1, y2 - y1)
         ang_h  = math.atan2(y2 - y1, x2 - x1)
+        larg_h = 3.2 if a1.startswith("IO_") and a2.startswith("IO_") else 2.6
         bpy.ops.mesh.primitive_cube_add(
             size=1, location=((x1 + x2) / 2.0, (y1 + y2) / 2.0, alt_haste_g / 2.0),
             rotation=(0.0, 0.0, ang_h)
         )
         h = bpy.context.active_object
-        h.scale = (comp_h, 2.6, alt_haste_g)
+        h.scale = (comp_h, larg_h, alt_haste_g)
         bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
         partes_grafo.append(h)
 
+    # Batente elevado de 2.0 mm na barra-guia traseira (encosta reto na borda do I/O para checar alinhamento)
+    x_bar_io = pt_io_topo[0] + 1.6
+    y_bar_io_c = (pt_io_topo[1] + pt_io_base[1]) / 2.0
+    comp_bar_io = abs(pt_io_topo[1] - pt_io_base[1])
+    bpy.ops.mesh.primitive_cube_add(
+        size=1, location=(x_bar_io, y_bar_io_c, (ALT_BASE_STANDOFF + 1.5) / 2.0)
+    )
+    bat_io = bpy.context.active_object
+    bat_io.scale = (2.4, comp_bar_io, ALT_BASE_STANDOFF + 1.5)
+    partes_grafo.append(bat_io)
+
     for cod, (gx, gy) in pts_grafo_xy.items():
+        tem_colarinho = cod in STANDOFFS_COM_COLARINHO
         bpy.ops.mesh.primitive_cylinder_add(
             vertices=32, radius=DIAM_BASE_STANDOFF / 2.0, depth=ALT_BASE_STANDOFF,
             location=(gx, gy, ALT_BASE_STANDOFF / 2.0)
         )
         partes_grafo.append(bpy.context.active_object)
 
-        bpy.ops.mesh.primitive_cylinder_add(
-            vertices=32, radius=DIAM_TOPO_STANDOFF / 2.0, depth=ALT_TOPO_STANDOFF,
-            location=(gx, gy, ALT_BASE_STANDOFF + (ALT_TOPO_STANDOFF / 2.0))
-        )
-        partes_grafo.append(bpy.context.active_object)
+        if tem_colarinho:
+            bpy.ops.mesh.primitive_cylinder_add(
+                vertices=32, radius=DIAM_TOPO_STANDOFF / 2.0, depth=ALT_TOPO_STANDOFF,
+                location=(gx, gy, ALT_BASE_STANDOFF + (ALT_TOPO_STANDOFF / 2.0))
+            )
+            partes_grafo.append(bpy.context.active_object)
 
+        alt_f = ALT_BASE_STANDOFF + (ALT_TOPO_STANDOFF if tem_colarinho else 0.0)
         bpy.ops.mesh.primitive_cylinder_add(
-            vertices=28, radius=DIAM_FURO_PARAFUSO / 2.0, depth=ALT_BASE_STANDOFF + ALT_TOPO_STANDOFF + 2.0,
-            location=(gx, gy, (ALT_BASE_STANDOFF + ALT_TOPO_STANDOFF) / 2.0)
+            vertices=28, radius=DIAM_FURO_PARAFUSO / 2.0, depth=alt_f + 2.0,
+            location=(gx, gy, alt_f / 2.0)
         )
         furos_grafo.append(bpy.context.active_object)
 
     teste_07_grafo = unir_objetos(partes_grafo)
-    teste_07_grafo.name = "TESTE_07_Grafo_Parafusos_Sem_P3"
+    teste_07_grafo.name = "TESTE_07_Grafo_4_Parafusos_Com_Guia_IO"
     aplicar_booleana(teste_07_grafo, unir_objetos(furos_grafo), 'DIFFERENCE')
     pecas_teste.append(teste_07_grafo)
 
