@@ -31,11 +31,11 @@ def criar_modelos_referencia():
     y_frente_pcb = y_tras_pcb - 246.5   # Comprimento real calibrado na foto c/ régua (~246.5 mm)
     z_base_pcb = z_base_pcb_real
 
-    # Contorno real calibrado: borda inferior reta = 130.0 mm, degrau traseiro = 17.5 mm, altura = 137.2 mm
+    # Contorno real validado pelo traçado de caneta no gabarito A4 (altura 139.0 mm)
     pts_pcb_exato = [
         (y_frente_pcb,                   z_base_pcb),
-        (y_tras_pcb - 147.5 - 66.5,      z_base_pcb),
-        (y_tras_pcb - 147.5 - 66.5,      z_base_pcb + 4.4),
+        (y_tras_pcb - 214.0,             z_base_pcb),
+        (y_tras_pcb - 214.0,             z_base_pcb + 4.4),
         (y_tras_pcb - 147.5,             z_base_pcb + 4.4),
         (y_tras_pcb - 147.5,             z_base_pcb),
         (y_tras_pcb - 17.5,              z_base_pcb),
@@ -43,9 +43,9 @@ def criar_modelos_referencia():
         (y_tras_pcb,                     z_base_pcb - 5.0),
         (y_tras_pcb,                     z_base_pcb + 107.0),
         (y_tras_pcb - 26.5,              z_base_pcb + 107.0),
-        (y_tras_pcb - 50.0,              z_base_pcb + 137.2),
-        (y_tras_pcb - 198.0,             z_base_pcb + 137.2),
-        (y_tras_pcb - 198.0,             z_base_pcb + 56.0),
+        (y_tras_pcb - 50.0,              z_base_pcb + 139.0),
+        (y_tras_pcb - 196.0,             z_base_pcb + 139.0),
+        (y_tras_pcb - 196.0,             z_base_pcb + 56.0),
         (y_tras_pcb - 210.0,             z_base_pcb + 56.0),
         (y_tras_pcb - 214.0,             z_base_pcb + 42.0),
         (y_frente_pcb,                   z_base_pcb + 42.0),

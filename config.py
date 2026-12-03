@@ -79,16 +79,16 @@ PROF_DC_JACK_Y = 9.0            # Altura vertical do DC Jack apoiado no chão
 ALT_ABINHA_DC_Z = 2.3           # Espessura das abinhas laterais de trava do DC Jack
 DIAM_PLUG_L_FONTE = 11.5        # Diâmetro do plugue em "L" da fonte
 
-# 9. Painel Superior de Botões (Power 16.3 mm + Interruptor Caça c/ Tampa de Segurança 12V 20A)
-DIAM_FURO_POWER = 16.3
-RAIO_BOTAO = DIAM_FURO_POWER / 2.0  # 8.15 mm
-X_BOTAO_POWER = -53.5
+# 9. Painel Superior de Botões (Power 16.0 mm justo + Interruptor Caça 12V 20A afastado p/ dar rosca)
+DIAM_FURO_POWER = 16.0          # Exatos 16.0 mm (sem folga extra de 0.3 mm que deixava soltinho)
+RAIO_BOTAO = DIAM_FURO_POWER / 2.0  # 8.00 mm
+X_BOTAO_POWER = -54.5           # Afastado -1.0 mm p/ esquerda p/ liberar espaço do hexágono do switch
 
 DIAM_FURO_SWITCH_FAN = 12.3     # Rosca M12 padrão (12.0mm + tolerância)
-LARG_REBAIXO_SWITCH_X = 17.5    # Largura do corpo/tampa do interruptor
+LARG_REBAIXO_SWITCH_X = 16.0    # Calibrado p/ corpo real de 15.5 mm (+0.5 mm folga PETG; era 17.5)
 COMP_REBAIXO_SWITCH_Y = 23.5    # Comprimento do berço interno abaixo do teto
-PAREDE_Z_SWITCH_FAN = 2.4       # Parede afinada p/ a porca dar rosca com a tampa retrátil
-X_SWITCH_FANS = -36.0           # Alocado entre o botão Power (-53.5) e a placa USB (-26.6)
+PAREDE_Z_SWITCH_FAN = 1.8       # Parede afinada p/ 1.8 mm para a porca M12 dar rosca c/ folga
+X_SWITCH_FANS = -35.0           # +2.0 mm de separação total do Power (-54.5 -> -35.0 = 19.5 mm entre centros)
 
 # 10. Standoffs Fêmea da Placa-Mãe (4 pontos calibrados pela foto c/ régua: P1, P2, P5, P6 — sem P3 e sem P4)
 DIAM_BASE_STANDOFF = 5.5
@@ -229,7 +229,7 @@ rot_x = (0.0, math.pi / 2.0, 0.0)
 z_base_pcb_real = z_junta_base + 27.0               # 47.0 mm (borda reta inferior de 130 mm)
 z_fundo_degrau_177 = z_base_pcb_real - 5.0          # 42.0 mm (degrau traseiro de 17.5 mm)
 z_topo_borda_112 = z_fundo_degrau_177 + 112.0       # 154.0 mm
-z_topo_pcb_real = z_base_pcb_real + 137.2           # 184.2 mm (altura real medida na foto c/ régua)
+z_topo_pcb_real = z_base_pcb_real + 139.0           # 186.0 mm (altura real validada no gabarito A4)
 z_vale_59cm = z_base_pcb_real + 4.4                 # 51.4 mm
 
 y_borda_dir_pcb = y_junta_tras + 1.5                # +147.5 mm (borda reta traseira do I/O)
@@ -241,22 +241,22 @@ z_hdmi_real = z_topo_rj45 - c_hdmi                  # 113.30 mm
 z_usb3_real = z_topo_rj45 - c_usb3                  #  93.60 mm
 z_sd_real   = z_topo_rj45 - c_sd                    #  69.30 mm
 
-# Coordenadas calibradas 1:1 pela foto ortogonal com régua (alinhadas 0.0° à borda traseira do I/O):
-#   P1: 54.9 mm da borda traseira | 132.9 mm acima da borda reta inferior (furo Ø 3.0 mm)
-#   P2: 108.8 mm da borda traseira | 133.4 mm acima da borda reta inferior (furo Ø 3.0 mm)
-#   P5: 116.5 mm da borda traseira |   3.0 mm acima da borda reta inferior (furo Ø 4.0 mm)
-#   P6: 183.5 mm da borda traseira |  48.1 mm acima da borda reta inferior (furo Ø 4.0 mm)
-y_p1 = y_borda_dir_pcb - 54.9                       #  92.60 mm
-z_p1 = z_base_pcb_real + 132.9                      # 179.90 mm
+# Coordenadas reais extraídas diretamente das marcações de caneta na micro-grade 1 mm do gabarito A4:
+#   P1:  54.3 mm da borda traseira | 135.4 mm acima de Z=0 (furo Ø 3.0 mm)
+#   P2: 111.5 mm da borda traseira | 135.5 mm acima de Z=0 (furo Ø 3.0 mm)
+#   P5: 117.2 mm da borda traseira |   4.0 mm acima de Z=0 (furo Ø 4.0 mm)
+#   P6: 184.5 mm da borda traseira |  46.6 mm acima de Z=0 (furo Ø 4.0 mm)
+y_p1 = y_borda_dir_pcb - 54.3                       #  93.20 mm
+z_p1 = z_base_pcb_real + 135.4                      # 182.40 mm
 
-y_p2 = y_borda_dir_pcb - 108.8                      #  38.70 mm
-z_p2 = z_base_pcb_real + 133.4                      # 180.40 mm
+y_p2 = y_borda_dir_pcb - 111.5                      #  36.00 mm
+z_p2 = z_base_pcb_real + 135.5                      # 182.50 mm
 
-y_p5 = y_borda_dir_pcb - 116.5                      #  31.00 mm
-z_p5 = z_base_pcb_real + 3.0                        #  50.00 mm
+y_p5 = y_borda_dir_pcb - 117.2                      #  30.30 mm
+z_p5 = z_base_pcb_real + 4.0                        #  51.00 mm
 
-y_p6 = y_borda_dir_pcb - 183.5                      # -36.00 mm
-z_p6 = z_base_pcb_real + 48.1                       #  95.10 mm
+y_p6 = y_borda_dir_pcb - 184.5                      # -37.00 mm
+z_p6 = z_base_pcb_real + 46.6                       #  93.60 mm
 
 COORDENADAS_PARAFUSOS_PLACA = {
     "P1": (y_p1, z_p1),
@@ -286,7 +286,7 @@ z_furo_cabo = z_chao_interno_fonte + (ALTURA_FONTE_Z * 0.45)            # 75.26 
 # Coordenadas do Módulo Superior de I/O e Botões
 y_io_topo = -134.5
 LARG_MOD_TOPO_Y = 21.0
-X_INI_MOD_TOPO  = -63.5
+X_INI_MOD_TOPO  = -64.0
 X_FIM_MOD_TOPO  = LARGURA_X / 2.0   # +70.0 mm (entra deslizando pela direita)
 
 # Coordenadas do Módulo Espelho Traseiro de I/O

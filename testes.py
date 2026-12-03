@@ -271,7 +271,7 @@ def criar_pecas_de_teste():
     # --------------------------------------------------------------------------
     # PEÇAS DE TESTE 03A E 03B: RÉGUA TOPO (BOTÕES + USB/P2/LEDs) E TRAVA EM "L"
     # --------------------------------------------------------------------------
-    larg_t03_x = 133.0
+    larg_t03_x = 134.0
     comp_t03_y = LARG_MOD_TOPO_Y
     esp_t03_z  = 6.0
     y_t03a = 15.0
@@ -367,9 +367,10 @@ def criar_pecas_de_teste():
     pts_ext["IO_TOPO"] = pt_io_topo
     pts_ext["IO_BASE"] = pt_io_base
 
+    # Caminho mínimo (Árvore Geradora Mínima: menor número de arestas passando pelos 4 furos + guia I/O)
     arestas_grafo = [
-        ("P6", "P2"), ("P6", "P5"), ("P2", "P5"), ("P2", "P1"), ("P1", "P5"),
-        ("P1", "IO_TOPO"), ("P5", "IO_BASE"), ("IO_TOPO", "IO_BASE"),
+        ("P6", "P5"), ("P5", "P2"), ("P2", "P1"),
+        ("P1", "IO_TOPO"), ("IO_TOPO", "IO_BASE"),
     ]
     alt_haste_g = 2.6
     for a1, a2 in arestas_grafo:
