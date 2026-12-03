@@ -67,6 +67,21 @@ ESP_ABA_ENROLADOR_Y    = 3.0
 LARG_ABA_ENROLADOR_X   = 24.0
 ALT_ABA_ENROLADOR_Z    = 15.0
 
+# 7B. Parafusos de Notebook (M2.5 x 7 mm p/ suportes internos através de paredes de 6.0 mm)
+DIAM_CABECA_M25   = 5.6         # Bolso escareado na face externa (cabeça fica 100% embutida)
+PROF_EMBUTIDO_M25 = 3.5         # Deixa 2.5 mm de parede -> sobra 4.5 mm de rosca ativa no suporte!
+DIAM_PASSANTE_M25 = 2.9         # Furo passante no restante da parede de 2.5 mm
+DIAM_ROSCA_M25    = 2.2         # Furo de rosca direta no PETG (imprime ~1.9 mm -> trava firme M2.5)
+
+# 7C. Módulo Step-Down DC-DC com Visor (na Parede Direita Superior Frontal 06C com Janelinha!)
+COMP_STEPDOWN_Y = 51.6          # 51.0 mm reais + 0.6 mm folga
+LARG_STEPDOWN_X = 20.4          # 20.0 mm reais (com visor) + 0.4 mm folga
+ALT_STEPDOWN_Z  = 26.8          # 26.2 mm reais + 0.6 mm folga
+Y_STEPDOWN      = -68.0         # Centralizado na parede direita 06C (perto do switch e da fan topo)
+Z_STEPDOWN      = 160.0         # Abaixo da plataforma 09C (194.6 mm) e acima do corte (122.0 mm)
+JANELA_VISOR_SD_Y = 36.0        # Janelinha em 06C p/ enxergar o visor LED e ajustar o potenciômetro
+JANELA_VISOR_SD_Z = 16.0
+
 # Prendedor de Fio para cabo de 4.2 mm
 DIAM_FIO_FONTE = 4.8
 BOCA_FIO_FONTE = 4.3
@@ -79,16 +94,19 @@ PROF_DC_JACK_Y = 9.0            # Altura vertical do DC Jack apoiado no chão
 ALT_ABINHA_DC_Z = 2.3           # Espessura das abinhas laterais de trava do DC Jack
 DIAM_PLUG_L_FONTE = 11.5        # Diâmetro do plugue em "L" da fonte
 
-# 9. Painel Superior de Botões (Power 16.0 mm justo + Interruptor Caça 12V 20A afastado p/ dar rosca)
-DIAM_FURO_POWER = 16.0          # Exatos 16.0 mm (sem folga extra de 0.3 mm que deixava soltinho)
+# 9. Botão Power no Topo (02A) + Interruptor Caça 12V 20A no Painel Frontal Superior (03B)
+DIAM_FURO_POWER = 16.0          # Exatos 16.0 mm (encaixe firme)
 RAIO_BOTAO = DIAM_FURO_POWER / 2.0  # 8.00 mm
-X_BOTAO_POWER = -54.5           # Afastado -1.0 mm p/ esquerda p/ liberar espaço do hexágono do switch
+X_BOTAO_POWER = -50.0           # Centralizado no espaço livre esquerdo do módulo superior (sem switch!)
 
-DIAM_FURO_SWITCH_FAN = 12.3     # Rosca M12 padrão (12.0mm + tolerância)
-LARG_REBAIXO_SWITCH_X = 16.0    # Calibrado p/ corpo real de 15.5 mm (+0.5 mm folga PETG; era 17.5)
-COMP_REBAIXO_SWITCH_Y = 23.5    # Comprimento do berço interno abaixo do teto
-PAREDE_Z_SWITCH_FAN = 1.8       # Parede afinada p/ 1.8 mm para a porca M12 dar rosca c/ folga
-X_SWITCH_FANS = -35.0           # +2.0 mm de separação total do Power (-54.5 -> -35.0 = 19.5 mm entre centros)
+# Interruptor Caça 12V 20A (real: 28.0 mm comp x 15.7 mm larg x 20.0 mm alt) -> montado em 03B!
+DIAM_FURO_SWITCH_FAN = 12.3     # Rosca M12 padrão (12.0 mm + tolerância)
+LARG_REBAIXO_SWITCH_X = 16.4    # 15.7 mm reais + 0.7 mm folga PETG
+ALT_REBAIXO_SWITCH_Z  = 28.8    # 28.0 mm reais + 0.8 mm folga PETG
+PROF_CORPO_SWITCH_Y   = 20.0    # Altura/profundidade real do corpo preto do switch
+PAREDE_Z_SWITCH_FAN   = 1.8     # Parede de 1.8 mm na frente (03B) p/ a porca M12 dar rosca c/ folga
+X_SWITCH_FRONTAL      = 0.0     # Centralizado na frente superior (03B) — estilo painel de caça!
+Z_SWITCH_FRONTAL      = 178.0   # 100% abaixo da plataforma da fan 09C (194.6 mm) -> >140 mm livres atrás!
 
 # 10. Standoffs Fêmea da Placa-Mãe (4 pontos calibrados pela foto c/ régua: P1, P2, P5, P6 — sem P3 e sem P4)
 DIAM_BASE_STANDOFF = 5.5
@@ -178,8 +196,8 @@ ALT_JANELA_LED   = 1.5        # Largura em X
 DIST_JANELAS_LED = 2.7
 PROF_REBAIXO_LED = 4.2
 
-ESP_PILAR_ESQ_USB = 5.0
-ESP_PILAR_DIR_USB = 3.5
+ESP_PILAR_ESQ_USB = 7.0         # Pilar robusto p/ rosca vertical M2.5 x 7 mm (sem pino frágil!)
+ESP_PILAR_DIR_USB = 6.0         # Pilar robusto p/ rosca horizontal M2.5 x 7 mm na parede 06C!
 
 # ==============================================================================
 # 13. COORDENADAS DERIVADAS DE JUNTAS, CORTES E PARAFUSOS DA PLACA

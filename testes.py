@@ -1,19 +1,21 @@
 # ==============================================================================
-# PEÇAS DE TESTE INDEPENDENTES (EM Z = 0, ORGANIZADAS EM GRADE A +250 MM DO GABINETE)
-# - TESTE_01_Encaixe_Fonte_109mm_Exatos (Sem enrolador e sem parede fantasma!)
-# - TESTE_02_Regua_Portas_Placa_Mae
-# - TESTE_03A_Regua_Topo_USB_P2_LEDs
-# - TESTE_03B_Trava_Formato_L_Placa_USB_P2
-# - TESTE_04_Suporte_DC_Jack_33mm (Novo modelo de chão)
-# - TESTE_05_Prendedor_Fio_42mm
-# - TESTE_06A/06B (Conectores Macho/Fêmea) + TESTE_06C/06D (Par Borboleta Press-Fit)
-# - TESTE_07_Grafo_Parafusos_Sem_P3 (Isolado em coluna exclusiva, zero sobreposição)
+# PEÇAS DE TESTE ECONÔMICAS (FINAS P/ ECONOMIZAR FILAMENTO, EM Z = 0 A +250 MM DO GABINETE)
+# Mantém 100% dos relevos, folgas e encaixes reais das placas/componentes!
+# - TESTE_01_Aro_Fonte_Fino (fatia fina de 6 mm do novo aro em U da fonte — sem modelo antigo!)
+# - TESTE_02_Regua_Portas_Placa_Mae (régua fina c/ trilha estendida pós-SD + alívio RJ45)
+# - TESTE_03A_Regua_Topo_USB_P2_LEDs (régua estreita c/ todos os relevos de P2/FPC/LEDs/Power)
+# - TESTE_03B_Trava_Formato_L_Placa_USB_P2 (versão fina de 10.0 mm c/ ponte de 2.4 mm)
+# - TESTE_04_Suporte_DC_Jack_33mm (paredes afinadas mantendo encaixe real do Jack + Plug L)
+# - TESTE_05_Prendedor_Fio_42mm (fatia fina de 6 mm)
+# - TESTE_06A..06D (blocos compactos de espiga e trava borboleta)
+# - TESTE_07_Grafo_4_Parafusos (CAMINHO MÍNIMO puro: só 3 hastes finas P6-P5-P2-P1, sem braço extra!)
+# - TESTE_08_Aro_StepDown_Fino (fatia fina de 8 mm p/ testar encaixe do Step-Down 51.6 x 20.4 x 26.8 mm)
 # ==============================================================================
 import bpy
 import math
 from config import (
-    ESP_PAREDE, LARGURA_FONTE_X, ALTURA_FONTE_Z,
-    PROF_REBAIXO_TRASEIRO_FONTE, COMP_FONTE_Y, ESP_PAREDE_FONTE, DIAM_CABO_FONTE,
+    LARGURA_FONTE_X, ALTURA_FONTE_Z,
+    COMP_STEPDOWN_Y, LARG_STEPDOWN_X, ALT_STEPDOWN_Z,
     COMP_CARCACA_RJ45, ALT_CARCACA_RJ45_PLACA, COMP_FURO_CABO_RJ45,
     BORDA_BASE_CARCACA_RJ45, ALT_BASE_FURO_RJ45, ALT_CLIP_FURO_RJ45,
     COMP_CLIP_FURO_RJ45, PROF_CASINHA_RJ45_Y,
@@ -25,35 +27,96 @@ from config import (
     DIAM_BASE_STANDOFF, ALT_BASE_STANDOFF, DIAM_TOPO_STANDOFF,
     ALT_TOPO_STANDOFF, DIAM_FURO_PARAFUSO,
     COORDENADAS_PARAFUSOS_PLACA, STANDOFFS_COM_COLARINHO,
-    y_p6, z_base_pcb_real, y_borda_dir_pcb, z_fundo_degrau_177, z_topo_borda_112,
-    LARG_MOD_TOPO_Y, X_INI_MOD_TOPO, X_FIM_MOD_TOPO,
-    X_BOTAO_POWER, X_SWITCH_FANS, x_junta_dir, ESP_PILAR_DIR_USB,
+    y_p6, z_base_pcb_real,
+    X_INI_MOD_TOPO, X_FIM_MOD_TOPO,
+    X_BOTAO_POWER, x_junta_dir, ESP_PILAR_DIR_USB,
+    DIAM_FIO_FONTE, BOCA_FIO_FONTE,
+    LARG_CORRIGIDA_JACK_X, COMP_CORRIGIDO_JACK_Z, COMP_CORPO_L_ABAIXO_Z,
+    PROF_DC_JACK_Y, ALT_ABINHA_DC_Z, DIAM_PLUG_L_FONTE,
     rot_z, X_GRADE_TESTES_COL1, X_GRADE_TESTES_GRAFO,
 )
 from utils import (
-    unir_objetos, extrudar_perfil_2d_xy, extrudar_perfil_2d_yz,
+    unir_objetos, extrudar_perfil_2d_xy,
     aplicar_booleana, criar_pino, criar_furo,
     criar_cavidade_borboleta, criar_peca_borboleta_plana,
-    cortar_mesh_quadrado_parede,
 )
 from io_modular import (
     cortar_usb2_p2_caderno_exato, criar_trava_usb_p2_medidas_caderno,
 )
-from modulos_internos import (
-    criar_prendedor_fio_42mm_modular, criar_suporte_chao_dc_jack_33mm,
-)
 
 
-def _criar_corte_u_saida_cabo_yz(x_c, esp_x, y_c, z_centro_arco, z_topo_aberto, diametro):
-    """Perfil 'U' único em BMesh no plano YZ (sem auto-interseção cilindro/cubo)."""
-    raio = diametro / 2.0
-    pts = [(y_c - raio, z_topo_aberto)]
-    num_seg = 28
-    for i in range(num_seg + 1):
-        ang = math.pi + math.pi * (i / float(num_seg))
-        pts.append((y_c + raio * math.cos(ang), z_centro_arco + raio * math.sin(ang)))
-    pts.append((y_c + raio, z_topo_aberto))
-    return extrudar_perfil_2d_yz("Corte_U_Cabo_T01", pts, x_c, esp_x)
+def _criar_suporte_dc_teste_fino(nome, x_encosto_dir, y_centro):
+    """Versão econômica (paredes finas) do suporte DC Jack + Plugue L mantendo 100% da cavidade real."""
+    esp_batente_dir = 1.6
+    esp_chao_berco  = 1.6
+
+    x_fim_bloco     = x_encosto_dir
+    x_ini_plug      = x_encosto_dir - esp_batente_dir
+    x_jun_plug_jack = x_ini_plug - COMP_CORPO_L_ABAIXO_Z
+    x_fim_jack      = x_jun_plug_jack - COMP_CORRIGIDO_JACK_Z
+    x_ini_bloco     = x_fim_jack
+
+    comp_total_x = x_fim_bloco - x_ini_bloco
+    x_c_total    = (x_ini_bloco + x_fim_bloco) / 2.0
+    larg_bloco_y = LARG_CORRIGIDA_JACK_X + 3.2   # Paredes laterais de 1.6 mm (economiza filamento!)
+    alt_bloco_z  = esp_chao_berco + max(DIAM_PLUG_L_FONTE, PROF_DC_JACK_Y) + 0.8
+
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(x_c_total, y_centro, alt_bloco_z / 2.0))
+    bloco = bpy.context.active_object
+    bloco.name = nome
+    bloco.scale = (comp_total_x, larg_bloco_y, alt_bloco_z)
+    bpy.ops.object.transform_apply(scale=True)
+
+    z_eixo_plug = esp_chao_berco + (DIAM_PLUG_L_FONTE / 2.0)
+    z_base_jack = z_eixo_plug - (PROF_DC_JACK_Y / 2.0)
+    alt_corte_z = alt_bloco_z + 4.0
+    z_corte_c   = z_base_jack + (alt_corte_z / 2.0)
+
+    sobre_x = 3.0
+    bpy.ops.mesh.primitive_cube_add(
+        size=1, location=(((x_fim_jack - sobre_x) + x_jun_plug_jack) / 2.0, y_centro, z_corte_c)
+    )
+    c_jack = bpy.context.active_object
+    c_jack.scale = (COMP_CORRIGIDO_JACK_Z + sobre_x, LARG_CORRIGIDA_JACK_X, alt_corte_z)
+    aplicar_booleana(bloco, c_jack, 'DIFFERENCE')
+
+    x_abinha = x_fim_jack + 4.0 + (ALT_ABINHA_DC_Z / 2.0)
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(x_abinha, y_centro, z_corte_c))
+    c_ab = bpy.context.active_object
+    c_ab.scale = (ALT_ABINHA_DC_Z, LARG_CORRIGIDA_JACK_X + 6.0, alt_corte_z)
+    aplicar_booleana(bloco, c_ab, 'DIFFERENCE')
+
+    x_c_plug = (x_jun_plug_jack + x_ini_plug) / 2.0
+    bpy.ops.mesh.primitive_cylinder_add(
+        vertices=36, radius=DIAM_PLUG_L_FONTE / 2.0, depth=COMP_CORPO_L_ABAIXO_Z + 0.8,
+        location=(x_c_plug - 0.2, y_centro, z_eixo_plug),
+        rotation=(0.0, math.pi / 2.0, 0.0)
+    )
+    aplicar_booleana(bloco, bpy.context.active_object, 'DIFFERENCE')
+
+    bpy.ops.mesh.primitive_cube_add(
+        size=1, location=(x_c_plug - 0.2, y_centro, z_eixo_plug + (alt_bloco_z / 2.0))
+    )
+    c_tp = bpy.context.active_object
+    c_tp.scale = (COMP_CORPO_L_ABAIXO_Z + 0.8, DIAM_PLUG_L_FONTE - 0.6, alt_bloco_z)
+    aplicar_booleana(bloco, c_tp, 'DIFFERENCE')
+
+    x_eixo_cot = x_ini_plug - (DIAM_PLUG_L_FONTE / 2.0)
+    diam_cabo_l = DIAM_PLUG_L_FONTE - 1.0
+    bpy.ops.mesh.primitive_cylinder_add(
+        vertices=32, radius=diam_cabo_l / 2.0, depth=larg_bloco_y + 8.0,
+        location=(x_eixo_cot, y_centro, z_eixo_plug),
+        rotation=(math.pi / 2.0, 0.0, 0.0)
+    )
+    aplicar_booleana(bloco, bpy.context.active_object, 'DIFFERENCE')
+
+    bpy.ops.mesh.primitive_cube_add(
+        size=1, location=(x_eixo_cot, y_centro, z_eixo_plug + (alt_bloco_z / 2.0))
+    )
+    c_tc = bpy.context.active_object
+    c_tc.scale = (diam_cabo_l, larg_bloco_y + 8.0, alt_bloco_z)
+    aplicar_booleana(bloco, c_tc, 'DIFFERENCE')
+    return bloco
 
 
 def criar_pecas_de_teste():
@@ -61,86 +124,35 @@ def criar_pecas_de_teste():
     x_col = X_GRADE_TESTES_COL1  # +320.0 mm (+250 mm além da borda externa do gabinete)
 
     # --------------------------------------------------------------------------
-    # PEÇA DE TESTE 01: ENCAIXE DA FONTE (109.0mm EXATOS, SEM ENROLADOR E SEM PAREDE FANTASMA)
+    # PEÇA DE TESTE 01: ARO FINO (6 MM) DO NOVO MODELO DE ABRAÇADEIRA DA FONTE
+    # (Substitui a caixa antiga pesada — testa a seção exata 30.6 x 46.8 mm com ~2g!)
     # --------------------------------------------------------------------------
-    comp_total_fonte_x = ESP_PAREDE_FONTE + COMP_FONTE_Y + ESP_PAREDE
-    larg_total_fonte_y = LARGURA_FONTE_X + ESP_PAREDE_FONTE + ESP_PAREDE
-    alt_total_fonte_z  = ESP_PAREDE_FONTE + ALTURA_FONTE_Z
+    esp_aro_t01 = 2.4
+    alt_z_t01   = 6.0
+    y_t01       = 115.0
+    larg_ext_x  = LARGURA_FONTE_X + 2.0 * esp_aro_t01
+    comp_ext_y  = ALTURA_FONTE_Z + 2.0 * esp_aro_t01
 
-    y_t01 = 130.0
-    z_c_t01 = alt_total_fonte_z / 2.0
-
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(x_col, y_t01, z_c_t01))
-    teste_01_fonte = bpy.context.active_object
-    teste_01_fonte.name = "TESTE_01_Encaixe_Fonte_109mm_Exatos"
-    teste_01_fonte.scale = (comp_total_fonte_x, larg_total_fonte_y, alt_total_fonte_z)
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(x_col, y_t01, alt_z_t01 / 2.0))
+    teste_01_aro = bpy.context.active_object
+    teste_01_aro.name = "TESTE_01_Aro_Fonte_Fino"
+    teste_01_aro.scale = (larg_ext_x, comp_ext_y, alt_z_t01)
     bpy.ops.object.transform_apply(scale=True)
 
-    z_chao_t01 = ESP_PAREDE_FONTE
-    z_meio_vao_t01 = z_chao_t01 + (ALTURA_FONTE_Z / 2.0)
-
-    x_ini_vao_t01 = (x_col - (comp_total_fonte_x / 2.0)) + ESP_PAREDE_FONTE
-    x_c_vao_t01 = x_ini_vao_t01 + (COMP_FONTE_Y / 2.0)
-    y_c_vao_t01 = (y_t01 - (larg_total_fonte_y / 2.0)) + ESP_PAREDE_FONTE + (LARGURA_FONTE_X / 2.0)
-
-    # 1. Vão principal de 105.6 mm aplicado individualmente
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(x_c_vao_t01, y_c_vao_t01, z_meio_vao_t01 + 2.0))
-    vao_t01 = bpy.context.active_object
-    vao_t01.scale = (COMP_FONTE_Y, LARGURA_FONTE_X, ALTURA_FONTE_Z + 4.0)
-    aplicar_booleana(teste_01_fonte, vao_t01, 'DIFFERENCE')
-
-    # 2. Rebaixo traseiro de 3.4 mm com sobreposição interna de 2.0 mm em -X (elimina a parede fantasma!)
-    x_face_int_dir_t01 = (x_col + (comp_total_fonte_x / 2.0)) - ESP_PAREDE
-    sobreposicao_x = 2.0
-    comp_rebaixo_limpo = PROF_REBAIXO_TRASEIRO_FONTE + sobreposicao_x
-    x_c_rebaixo_limpo = x_face_int_dir_t01 + (PROF_REBAIXO_TRASEIRO_FONTE / 2.0) - (sobreposicao_x / 2.0)
-
-    bpy.ops.mesh.primitive_cube_add(
-        size=1, location=(x_c_rebaixo_limpo, y_c_vao_t01, z_meio_vao_t01 + 2.0)
-    )
-    rebaixo_t01 = bpy.context.active_object
-    rebaixo_t01.scale = (comp_rebaixo_limpo, LARGURA_FONTE_X, ALTURA_FONTE_Z + 4.0)
-    aplicar_booleana(teste_01_fonte, rebaixo_t01, 'DIFFERENCE')
-
-    # 3. Janela traseira passante para o cabo AC (com batente de 1.8 mm ao redor)
-    x_par_dir_t01 = (x_col + (comp_total_fonte_x / 2.0)) - (ESP_PAREDE / 2.0)
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(x_par_dir_t01, y_c_vao_t01, z_meio_vao_t01))
-    furo_pass_t01 = bpy.context.active_object
-    furo_pass_t01.scale = (ESP_PAREDE * 3.0, LARGURA_FONTE_X - 3.6, ALTURA_FONTE_Z - 3.6)
-    aplicar_booleana(teste_01_fonte, furo_pass_t01, 'DIFFERENCE')
-
-    # 4. Rasgo frontal em "U" de saída do cabo DC usando perfil BMesh único
-    x_par_esq_t01 = (x_col - (comp_total_fonte_x / 2.0)) + (ESP_PAREDE_FONTE / 2.0)
-    z_furo_cabo_t01 = z_chao_t01 + (ALTURA_FONTE_Z * 0.45)
-    corte_u_t01 = _criar_corte_u_saida_cabo_yz(
-        x_par_esq_t01, ESP_PAREDE_FONTE * 4.0, y_c_vao_t01,
-        z_furo_cabo_t01, alt_total_fonte_z + 4.0, DIAM_CABO_FONTE
-    )
-    aplicar_booleana(teste_01_fonte, corte_u_t01, 'DIFFERENCE')
-
-    # 5. Malha quadrada no chão e na parede lateral do teste da fonte
-    cortar_mesh_quadrado_parede(
-        teste_01_fonte, 'XY',
-        x_ini_vao_t01 + 8.0, x_face_int_dir_t01 - 8.0,
-        y_c_vao_t01 - (LARGURA_FONTE_X / 2.0) + 4.0, y_c_vao_t01 + (LARGURA_FONTE_X / 2.0) - 4.0,
-        z_chao_t01 / 2.0, ESP_PAREDE_FONTE * 3.0
-    )
-    y_par_lat_t01 = (y_t01 + (larg_total_fonte_y / 2.0)) - (ESP_PAREDE / 2.0)
-    cortar_mesh_quadrado_parede(
-        teste_01_fonte, 'XZ',
-        x_ini_vao_t01 + 10.0, x_face_int_dir_t01 - 10.0,
-        z_chao_t01 + 8.0, alt_total_fonte_z - 6.0,
-        y_par_lat_t01, ESP_PAREDE * 3.0
-    )
-    pecas_teste.append(teste_01_fonte)
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(x_col, y_t01, alt_z_t01 / 2.0))
+    vao_aro = bpy.context.active_object
+    vao_aro.scale = (LARGURA_FONTE_X, ALTURA_FONTE_Z, alt_z_t01 * 3.0)
+    aplicar_booleana(teste_01_aro, vao_aro, 'DIFFERENCE')
+    pecas_teste.append(teste_01_aro)
 
     # --------------------------------------------------------------------------
-    # PEÇA DE TESTE 02: RÉGUA DAS 5 CONEXÕES (COM TRILHA ESTENDIDA PÓS-SD + ALÍVIO BORDA RJ45)
+    # PEÇA DE TESTE 02: RÉGUA FINA DAS 5 CONEXÕES DA PLACA-MÃE (15 mm largura x 5 mm)
+    # Mantém 100% dos relevos internos (RJ45, USB-C, HDMI, USB3, SD, rasgo 3.2 mm e casinha 7 mm)
     # --------------------------------------------------------------------------
-    larg_t02_x = 128.0
-    comp_t02_y = 22.0
-    esp_t02_z  = 6.0
-    y_t02 = 65.0
+    larg_t02_x = 126.0
+    comp_t02_y = 15.0  # Reduzido de 22 -> 15 mm (economiza ~35% de material!)
+    esp_t02_z  = 5.0   # Reduzido de 6 -> 5 mm (mantém rasgo de 3.2 mm + alívio 2.4 mm!)
+    y_t02 = 62.0
     z_c_t02 = esp_t02_z / 2.0
 
     bpy.ops.mesh.primitive_cube_add(size=1, location=(x_col, y_t02, z_c_t02))
@@ -149,7 +161,7 @@ def criar_pecas_de_teste():
     teste_02_portas.scale = (larg_t02_x, comp_t02_y, esp_t02_z)
     bpy.ops.object.transform_apply(scale=True)
 
-    y_eixo_pcb_t02 = y_t02 - 1.0
+    y_eixo_pcb_t02 = y_t02 - 1.5
     x_zero_rj_t02  = x_col - 54.0
     cx_rj_t = x_zero_rj_t02 + c_rj45
 
@@ -171,7 +183,7 @@ def criar_pecas_de_teste():
         ]
 
     casinha_t02 = extrudar_perfil_2d_xy(
-        "Casinha_T02", pts_rj45_xy_teste(folga=1.6), esp_t02_z - 0.5, PROF_CASINHA_RJ45_Y + 0.5
+        "Casinha_T02", pts_rj45_xy_teste(folga=1.4), esp_t02_z - 0.5, PROF_CASINHA_RJ45_Y + 0.5
     )
     bpy.ops.mesh.primitive_cube_add(
         size=1, location=(cx_rj_t, y_eixo_pcb_t02 - 1.2, esp_t02_z + (PROF_CASINHA_RJ45_Y / 2.0))
@@ -229,22 +241,18 @@ def criar_pecas_de_teste():
     aplicar_booleana(teste_02_portas, unir_objetos(cortes_t02), 'DIFFERENCE')
 
     # Alívios internos idênticos ao espelho principal (borda do RJ45, USB-C e contorno HDMI/USB3/SD)
-    bpy.ops.mesh.primitive_cube_add(
-        size=1, location=(cx_rj_t, y_eixo_pcb_t02 - 1.2, esp_t02_z - 1.0)
-    )
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(cx_rj_t, y_eixo_pcb_t02 - 1.2, esp_t02_z - 1.0))
     rel_rj_t02 = bpy.context.active_object
     rel_rj_t02.scale = (COMP_CARCACA_RJ45 + 2.0, 7.4, 2.4)
     aplicar_booleana(teste_02_portas, rel_rj_t02, 'DIFFERENCE')
 
-    bpy.ops.mesh.primitive_cube_add(
-        size=1, location=(cx_uc_t, y_eixo_pcb_t02 - 2.0, esp_t02_z - 0.75)
-    )
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(cx_uc_t, y_eixo_pcb_t02 - 2.0, esp_t02_z - 0.75))
     rel_uc_t02 = bpy.context.active_object
     rel_uc_t02.scale = (ALT_USBC + 3.0, 4.8, 1.8)
     aplicar_booleana(teste_02_portas, rel_uc_t02, 'DIFFERENCE')
 
     x_ini_rel_t02 = x_zero_rj_t02 + 28.0
-    x_fim_rel_t02 = x_zero_rj_t02 + 114.0  # Passa +17.6 mm além do fim do SD Card!
+    x_fim_rel_t02 = x_zero_rj_t02 + 114.0
     bpy.ops.mesh.primitive_cube_add(
         size=1, location=((x_ini_rel_t02 + x_fim_rel_t02) / 2.0, y_eixo_pcb_t02 - 0.3, esp_t02_z - 0.7)
     )
@@ -252,9 +260,8 @@ def criar_pecas_de_teste():
     rel_cont_t02.scale = (x_fim_rel_t02 - x_ini_rel_t02, 7.4, 1.6)
     aplicar_booleana(teste_02_portas, rel_cont_t02, 'DIFFERENCE')
 
-    # Rasgo contínuo de 1.95 mm estendido além da ponta do SD Card (cobre os 112 mm + folga!)
     x_ini_rasgo_t02 = x_zero_rj_t02 - 3.5
-    x_fim_rasgo_t02 = x_zero_rj_t02 + 115.0  # 18.6 mm após o fim do SD Card!
+    x_fim_rasgo_t02 = x_zero_rj_t02 + 115.0
     bpy.ops.mesh.primitive_cube_add(
         size=1,
         location=(
@@ -269,12 +276,12 @@ def criar_pecas_de_teste():
     pecas_teste.append(teste_02_portas)
 
     # --------------------------------------------------------------------------
-    # PEÇAS DE TESTE 03A E 03B: RÉGUA TOPO (BOTÕES + USB/P2/LEDs) E TRAVA EM "L"
+    # PEÇAS DE TESTE 03A E 03B: RÉGUA TOPO ESTREITA + TRAVA EM "L" FINA (10.0 mm c/ ponte 2.4 mm)
     # --------------------------------------------------------------------------
-    larg_t03_x = 134.0
-    comp_t03_y = LARG_MOD_TOPO_Y
-    esp_t03_z  = 6.0
-    y_t03a = 15.0
+    larg_t03_x = 132.0
+    comp_t03_y = 18.5  # Estreita mantendo borda ao redor do furo de 16 mm do botão Power
+    esp_t03_z  = 6.0   # Mantém exatamente todos os relevos (4.2 mm LED, 3.5 mm cauda, 1+1.5+3.5 P2)
+    y_t03a = 20.0
     bpy.ops.mesh.primitive_cube_add(size=1, location=(x_col, y_t03a, esp_t03_z / 2.0))
     teste_03a_regua = bpy.context.active_object
     teste_03a_regua.name = "TESTE_03A_Regua_Topo_USB_P2_LEDs"
@@ -285,119 +292,126 @@ def criar_pecas_de_teste():
     x_ini_t03, x_deg_t03, x_fim_t03, y_io_t03, y_pcb_t03 = cortar_usb2_p2_caderno_exato(
         teste_03a_regua, (x_junta_dir - ESP_PILAR_DIR_USB) + dx_t03, y_t03a,
         z_face_ext_topo=0.0, z_face_int_baixo=esp_t03_z,
-        incluir_botao=True, x_bot=X_BOTAO_POWER + dx_t03,
-        x_sw=X_SWITCH_FANS + dx_t03, pino_dir_na_parede=True
+        incluir_botao=True, x_bot=X_BOTAO_POWER + dx_t03, pino_dir_na_parede=True
     )
     pecas_teste.append(teste_03a_regua)
 
-    y_t03b = -25.0
+    y_t03b = -16.0
     teste_03b_trava = criar_trava_usb_p2_medidas_caderno(
         "TESTE_03B_Trava_Formato_L_Placa_USB_P2",
         x_ini_t03, x_deg_t03, x_fim_t03, y_t03b, y_t03b + (y_pcb_t03 - y_io_t03),
-        0.0, +1.0, pino_dir_na_parede=True
+        0.0, +1.0, pino_dir_na_parede=True,
+        larg_y_custom=10.0, esp_ponte_custom=2.4
     )
     pecas_teste.append(teste_03b_trava)
 
     # --------------------------------------------------------------------------
-    # PEÇA DE TESTE 04: NOVO SUPORTE DE CHÃO DO DC JACK + PLUGUE L (SAÍDA LIVRE EM -X!)
+    # PEÇA DE TESTE 04: SUPORTE FINO DO DC JACK + PLUGUE L (SAÍDA LIVRE EM -X)
     # --------------------------------------------------------------------------
-    teste_04_dc = criar_suporte_chao_dc_jack_33mm(
-        "TESTE_04_Suporte_DC_Jack_33mm", x_col + 18.0, -70.0, 0.0, painel_chao_alvo=None
+    teste_04_dc = _criar_suporte_dc_teste_fino(
+        "TESTE_04_Suporte_DC_Jack_33mm", x_col + 18.0, -56.0
     )
     pecas_teste.append(teste_04_dc)
 
     # --------------------------------------------------------------------------
-    # PEÇAS DE TESTE 05 E 06: PRENDEDOR 4.2MM, ESPIGAS E PAR BORBOLETA PRESS-FIT
+    # PEÇA DE TESTE 08: ARO FINO (8 MM) DO STEP-DOWN (TESTA ENCAIXE 51.6 x 20.4 x 26.8 mm)
     # --------------------------------------------------------------------------
-    y_fila_conectores = -120.0
-    teste_05_clip = criar_prendedor_fio_42mm_modular(
-        "TESTE_05_Prendedor_Fio_42mm", x_col - 45.0, y_fila_conectores, 5.2, painel_lat_alvo=None
-    )
-    pecas_teste.append(teste_05_clip)
+    esp_sd_t = 2.2
+    alt_sd_t = 8.0
+    y_t08    = -135.0
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(x_col, y_t08, alt_sd_t / 2.0))
+    teste_08_sd = bpy.context.active_object
+    teste_08_sd.name = "TESTE_08_Aro_StepDown_Fino"
+    teste_08_sd.scale = (COMP_STEPDOWN_Y + 2.0 * esp_sd_t, ALT_STEPDOWN_Z + 2.0 * esp_sd_t, alt_sd_t)
+    bpy.ops.object.transform_apply(scale=True)
 
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(x_col - 20.0, y_fila_conectores, 4.0))
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(x_col, y_t08, alt_sd_t / 2.0))
+    vao_sd = bpy.context.active_object
+    vao_sd.scale = (COMP_STEPDOWN_Y, ALT_STEPDOWN_Z, alt_sd_t * 3.0)
+    aplicar_booleana(teste_08_sd, vao_sd, 'DIFFERENCE')
+    pecas_teste.append(teste_08_sd)
+
+    # --------------------------------------------------------------------------
+    # PEÇAS DE TESTE 05 E 06: PRENDEDOR FINO (6 MM), ESPIGAS E BORBOLETA COMPACTOS
+    # --------------------------------------------------------------------------
+    y_fila_con = -92.0
+
+    # Prendedor de fio fino (6.0 mm de profundidade em vez de 12 mm!)
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(x_col - 48.0, y_fila_con, 4.4))
+    t05 = bpy.context.active_object
+    t05.name = "TESTE_05_Prendedor_Fio_42mm"
+    t05.scale = (8.8, 6.0, 8.8)
+    bpy.ops.object.transform_apply(scale=True)
+    bpy.ops.mesh.primitive_cylinder_add(
+        vertices=28, radius=DIAM_FIO_FONTE / 2.0, depth=12.0,
+        location=(x_col - 48.0, y_fila_con, 4.4), rotation=(math.pi / 2.0, 0.0, 0.0)
+    )
+    aplicar_booleana(t05, bpy.context.active_object, 'DIFFERENCE')
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(x_col - 48.0, y_fila_con, 7.2))
+    boca_t05 = bpy.context.active_object
+    boca_t05.scale = (BOCA_FIO_FONTE, 12.0, 5.0)
+    aplicar_booleana(t05, boca_t05, 'DIFFERENCE')
+    pecas_teste.append(t05)
+
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(x_col - 22.0, y_fila_con, 2.25))
     t06a = bpy.context.active_object
     t06a.name = "TESTE_06A_Conector_Macho"
-    t06a.scale = (16.0, 12.0, 8.0)
+    t06a.scale = (13.0, 9.0, 4.5)
     bpy.ops.object.transform_apply(scale=True)
-    aplicar_booleana(t06a, criar_pino((x_col - 20.0, y_fila_conectores, 8.0), rot_z), 'UNION')
+    aplicar_booleana(t06a, criar_pino((x_col - 22.0, y_fila_con, 4.5), rot_z), 'UNION')
     pecas_teste.append(t06a)
 
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(x_col + 2.0, y_fila_conectores, 4.0))
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(x_col - 2.0, y_fila_con, 2.5))
     t06b = bpy.context.active_object
     t06b.name = "TESTE_06B_Conector_Femea"
-    t06b.scale = (16.0, 12.0, 8.0)
+    t06b.scale = (13.0, 9.0, 5.0)
     bpy.ops.object.transform_apply(scale=True)
-    aplicar_booleana(t06b, criar_furo((x_col + 2.0, y_fila_conectores, 8.0), rot_z), 'DIFFERENCE')
+    aplicar_booleana(t06b, criar_furo((x_col - 2.0, y_fila_con, 5.0), rot_z), 'DIFFERENCE')
     pecas_teste.append(t06b)
 
-    # Bloco de teste da cavidade borboleta cega + Trava borboleta macho ao lado
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(x_col + 28.0, y_fila_conectores, 3.0))
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(x_col + 24.0, y_fila_con, 2.2))
     t06c = bpy.context.active_object
     t06c.name = "TESTE_06C_Bloco_Cavidade_Borboleta"
-    t06c.scale = (18.0, 20.0, 6.0)
+    t06c.scale = (14.5, 17.0, 4.4)  # 4.4 mm (3.2 mm cavidade + 1.2 mm fundo)
     bpy.ops.object.transform_apply(scale=True)
-    cav_teste = criar_cavidade_borboleta((x_col + 28.0, y_fila_conectores, 6.0), 'XY', 'Y', -1.0)
+    cav_teste = criar_cavidade_borboleta((x_col + 24.0, y_fila_con, 4.4), 'XY', 'Y', -1.0)
     aplicar_booleana(t06c, cav_teste, 'DIFFERENCE')
     pecas_teste.append(t06c)
 
     t06d = criar_peca_borboleta_plana(
-        "TESTE_06D_Trava_Borboleta_PressFit", x_col + 52.0, y_fila_conectores, z_base=0.0
+        "TESTE_06D_Trava_Borboleta_PressFit", x_col + 46.0, y_fila_con, z_base=0.0
     )
     pecas_teste.append(t06d)
 
     # --------------------------------------------------------------------------
-    # PEÇA DE TESTE 07: GRAFO CALIBRADO DOS 4 PARAFUSOS (P1, P2, P5, P6) + BARRA-GUIA DO I/O!
+    # PEÇA DE TESTE 07: GRAFO ULTRA-LEVE DOS 4 PARAFUSOS (CAMINHO MÍNIMO PURO: 3 HASTES!)
     # --------------------------------------------------------------------------
-    x_grafo_base = X_GRADE_TESTES_GRAFO  # +530.0 mm (completamente livre das outras peças!)
+    x_grafo_base = X_GRADE_TESTES_GRAFO  # +530.0 mm
     y_grafo_base = -65.0
     partes_grafo = []
     furos_grafo  = []
 
-    def _pt_g(yp, zp):
-        return (x_grafo_base + (yp - y_p6), y_grafo_base + (zp - z_base_pcb_real))
+    pts_grafo_xy = {
+        cod: (x_grafo_base + (yp - y_p6), y_grafo_base + (zp - z_base_pcb_real))
+        for cod, (yp, zp) in COORDENADAS_PARAFUSOS_PLACA.items()
+    }
 
-    pts_grafo_xy = {cod: _pt_g(yp, zp) for cod, (yp, zp) in COORDENADAS_PARAFUSOS_PLACA.items()}
-
-    # Pontos da barra-guia reta representando a borda traseira do I/O (RJ45 -> SD Card)
-    # Permite validar visualmente que a placa fica a 0.0° com o painel traseiro!
-    pt_io_topo = _pt_g(y_borda_dir_pcb, z_topo_borda_112)
-    pt_io_base = _pt_g(y_borda_dir_pcb, z_fundo_degrau_177)
-    pts_ext = dict(pts_grafo_xy)
-    pts_ext["IO_TOPO"] = pt_io_topo
-    pts_ext["IO_BASE"] = pt_io_base
-
-    # Caminho mínimo (Árvore Geradora Mínima: menor número de arestas passando pelos 4 furos + guia I/O)
-    arestas_grafo = [
-        ("P6", "P5"), ("P5", "P2"), ("P2", "P1"),
-        ("P1", "IO_TOPO"), ("IO_TOPO", "IO_BASE"),
-    ]
-    alt_haste_g = 2.6
+    # Menor caminho absoluto ligando os 4 furos (apenas 3 arestas finas, sem braço extra!)
+    arestas_grafo = [("P6", "P5"), ("P5", "P2"), ("P2", "P1")]
+    alt_haste_g = 1.8
     for a1, a2 in arestas_grafo:
-        x1, y1 = pts_ext[a1]
-        x2, y2 = pts_ext[a2]
+        x1, y1 = pts_grafo_xy[a1]
+        x2, y2 = pts_grafo_xy[a2]
         comp_h = math.hypot(x2 - x1, y2 - y1)
         ang_h  = math.atan2(y2 - y1, x2 - x1)
-        larg_h = 3.2 if a1.startswith("IO_") and a2.startswith("IO_") else 2.6
         bpy.ops.mesh.primitive_cube_add(
             size=1, location=((x1 + x2) / 2.0, (y1 + y2) / 2.0, alt_haste_g / 2.0),
             rotation=(0.0, 0.0, ang_h)
         )
         h = bpy.context.active_object
-        h.scale = (comp_h, larg_h, alt_haste_g)
+        h.scale = (comp_h, 2.0, alt_haste_g)
         bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
         partes_grafo.append(h)
-
-    # Batente elevado de 2.0 mm na barra-guia traseira (encosta reto na borda do I/O para checar alinhamento)
-    x_bar_io = pt_io_topo[0] + 1.6
-    y_bar_io_c = (pt_io_topo[1] + pt_io_base[1]) / 2.0
-    comp_bar_io = abs(pt_io_topo[1] - pt_io_base[1])
-    bpy.ops.mesh.primitive_cube_add(
-        size=1, location=(x_bar_io, y_bar_io_c, (ALT_BASE_STANDOFF + 1.5) / 2.0)
-    )
-    bat_io = bpy.context.active_object
-    bat_io.scale = (2.4, comp_bar_io, ALT_BASE_STANDOFF + 1.5)
-    partes_grafo.append(bat_io)
 
     for cod, (gx, gy) in pts_grafo_xy.items():
         tem_colarinho = cod in STANDOFFS_COM_COLARINHO
@@ -422,7 +436,7 @@ def criar_pecas_de_teste():
         furos_grafo.append(bpy.context.active_object)
 
     teste_07_grafo = unir_objetos(partes_grafo)
-    teste_07_grafo.name = "TESTE_07_Grafo_4_Parafusos_Com_Guia_IO"
+    teste_07_grafo.name = "TESTE_07_Grafo_4_Parafusos"
     aplicar_booleana(teste_07_grafo, unir_objetos(furos_grafo), 'DIFFERENCE')
     pecas_teste.append(teste_07_grafo)
 

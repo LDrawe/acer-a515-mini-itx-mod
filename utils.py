@@ -10,6 +10,7 @@ from config import (
     PROF_CAVIDADE_BORBOLETA, ESP_PECA_BORBOLETA,
     TOLERANCIA_RADIAL_BORBOLETA, CHANFRO_ENTRADA_BORBOLETA,
     TAM_FURO_MESH_PAREDE, PASSO_MESH_PAREDE, ESP_PAREDE,
+    DIAM_CABECA_M25, PROF_EMBUTIDO_M25, DIAM_PASSANTE_M25, DIAM_ROSCA_M25,
 )
 
 
@@ -221,6 +222,52 @@ def criar_furo(loc, rot, orientar_em_y=False, larg_custom=None):
     f.scale = (lx, ly, lz)
     bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
     return f
+
+
+def criar_furo_parafuso_embutido_parede(loc_face_ext, eixo, dir_ext_para_int, esp_parede=ESP_PAREDE):
+    """
+    Cria lista [furo_passante, bolso_cabeca] para parafuso M2.5 x 7 mm atravessar uma parede
+    de 6.0 mm com cabeça 100% embutida (rebaixo Ø 5.6 x 3.5 mm + passante Ø 2.9 mm nos 2.5 mm restantes).
+    """
+    rot_map = {'X': (0.0, math.pi / 2.0, 0.0), 'Y': (math.pi / 2.0, 0.0, 0.0), 'Z': (0.0, 0.0, 0.0)}
+    rot = rot_map[eixo]
+    d = 1.0 if dir_ext_para_int > 0 else -1.0
+
+    def _deslocar(dist):
+        x, y, z = loc_face_ext
+        if eixo == 'X': return (x + d * dist, y, z)
+        if eixo == 'Y': return (x, y + d * dist, z)
+        return (x, y, z + d * dist)
+
+    bpy.ops.mesh.primitive_cylinder_add(
+        vertices=32, radius=DIAM_PASSANTE_M25 / 2.0, depth=esp_parede + 4.0,
+        location=_deslocar(esp_parede / 2.0), rotation=rot
+    )
+    f_pass = bpy.context.active_object
+
+    prof_b = PROF_EMBUTIDO_M25 + 0.6
+    bpy.ops.mesh.primitive_cylinder_add(
+        vertices=32, radius=DIAM_CABECA_M25 / 2.0, depth=prof_b,
+        location=_deslocar((PROF_EMBUTIDO_M25 / 2.0) - 0.3), rotation=rot
+    )
+    f_cab = bpy.context.active_object
+    return [f_pass, f_cab]
+
+
+def criar_furo_rosca_m25(loc_face_encosto, eixo, dir_para_dentro, prof=5.5):
+    """Cria cilindro cortador de rosca direta em PETG (Ø 2.2 mm) para parafuso M2.5 x 7 mm."""
+    rot_map = {'X': (0.0, math.pi / 2.0, 0.0), 'Y': (math.pi / 2.0, 0.0, 0.0), 'Z': (0.0, 0.0, 0.0)}
+    d = 1.0 if dir_para_dentro > 0 else -1.0
+    x, y, z = loc_face_encosto
+    desloc = (prof / 2.0) - 0.5
+    if eixo == 'X': loc = (x + d * desloc, y, z)
+    elif eixo == 'Y': loc = (x, y + d * desloc, z)
+    else: loc = (x, y, z + d * desloc)
+    bpy.ops.mesh.primitive_cylinder_add(
+        vertices=28, radius=DIAM_ROSCA_M25 / 2.0, depth=prof + 1.0,
+        location=loc, rotation=rot_map[eixo]
+    )
+    return bpy.context.active_object
 
 
 # ==============================================================================

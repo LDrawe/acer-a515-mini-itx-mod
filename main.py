@@ -97,11 +97,19 @@ def construir_gabinete_completo():
     mod_espelho_tras = io_modular.criar_modulo_slide_espelho_traseiro()
     modulos_lista.append(mod_espelho_tras)
 
-    # C.5 - Suporte da Fonte Integrado à Parede Direita c/ Enrolador em "T" Acoplado (07)
-    sup_fonte = modulos_internos.criar_suporte_fonte_integrado(
-        paineis_dict["06B"], paineis_dict["04A"], furos_map, incluir_enrolador=True
+    # C.5 - Suporte da Fonte em 2 Abraçadeiras em "U" Parafusadas (4x M2.5 x 7 mm em 06B)
+    modulos_lista.extend(
+        modulos_internos.criar_abracadeiras_fonte_parafusadas(
+            paineis_dict["06B"], furos_map, incluir_enrolador=True
+        )
     )
-    modulos_lista.append(sup_fonte)
+
+    # C.5B - Suporte Parafusado do Módulo Step-Down DC-DC (2x M2.5 x 7 mm em 06C, c/ janelinha do visor)
+    modulos_lista.append(
+        modulos_internos.criar_suporte_stepdown_parafusado(
+            lat_dir_sup_f=paineis_dict["06C"], furos_map=furos_map
+        )
+    )
 
     # C.6 - Prendedores de Cabo de 4.2 mm na Parede Direita (14A e 14B)
     z_prendedores = 59.5

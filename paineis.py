@@ -3,10 +3,14 @@
 # TRILHOS DOS MÓDULOS SLIDE-IN, ESPIGAS E CAVIDADES CEGAS DAS TRAVAS BORBOLETA
 # ==============================================================================
 import bpy
+import math
 from config import (
     LARGURA_X, ESP_PAREDE, Y_CORTE_UNICO,
     Y_PINOS_ALINHADOS_FRENTE, Y_PINOS_ALINHADOS_TRAS,
     LARGURA_FONTE_X, ALTURA_FONTE_Z, PROF_REBAIXO_TRASEIRO_FONTE, Z_ELEVACAO_FONTE,
+    DIAM_FURO_SWITCH_FAN, LARG_REBAIXO_SWITCH_X, ALT_REBAIXO_SWITCH_Z,
+    PAREDE_Z_SWITCH_FAN, X_SWITCH_FRONTAL, Z_SWITCH_FRONTAL,
+    Y_STEPDOWN, Z_STEPDOWN, JANELA_VISOR_SD_Y, JANELA_VISOR_SD_Z,
     z_junta_base, z_junta_topo, z_corte_horiz,
     alt_inf, z_inf_c, alt_sup, z_sup_c,
     y_junta_frente, y_junta_tras,
@@ -82,12 +86,51 @@ def criar_paineis_estruturais():
         z_junta_base + 16.0, z_corte_horiz - 12.0,
         y_f_c, ESP_PAREDE * 3.0
     )
+    # Em 03B_Frontal_Superior: mesh ao redor da moldura sólida do Interruptor Caça (X=[-14..+14], Z=[158..198])
     cortar_mesh_quadrado_parede(
         frontal_sup, 'XZ',
-        -LARGURA_X / 2.0 + 16.0, LARGURA_X / 2.0 - 16.0,
+        -LARGURA_X / 2.0 + 16.0, -17.0,
         z_corte_horiz + 12.0, z_junta_topo - 16.0,
         y_f_c, ESP_PAREDE * 3.0
     )
+    cortar_mesh_quadrado_parede(
+        frontal_sup, 'XZ',
+        17.0, LARGURA_X / 2.0 - 16.0,
+        z_corte_horiz + 12.0, z_junta_topo - 16.0,
+        y_f_c, ESP_PAREDE * 3.0
+    )
+    cortar_mesh_quadrado_parede(
+        frontal_sup, 'XZ',
+        -12.2, 12.2,
+        z_corte_horiz + 12.0, Z_SWITCH_FRONTAL - 21.0,
+        y_f_c, ESP_PAREDE * 3.0
+    )
+
+    # Recorte do Interruptor Caça 12V 20A (28.0 x 15.7 x 20.0 mm) no painel frontal 03B (parede 1.8 mm!)
+    bpy.ops.mesh.primitive_cylinder_add(
+        vertices=40, radius=DIAM_FURO_SWITCH_FAN / 2.0, depth=ESP_PAREDE * 3.0,
+        location=(X_SWITCH_FRONTAL, y_f_c, Z_SWITCH_FRONTAL),
+        rotation=(math.pi / 2.0, 0.0, 0.0)
+    )
+    aplicar_booleana(frontal_sup, bpy.context.active_object, 'DIFFERENCE')
+
+    # Chaveta anti-rotação na borda superior do furo (capa vermelha abre para cima!)
+    bpy.ops.mesh.primitive_cube_add(
+        size=1, location=(X_SWITCH_FRONTAL, y_f_c, Z_SWITCH_FRONTAL + (DIAM_FURO_SWITCH_FAN / 2.0))
+    )
+    chaveta_sw = bpy.context.active_object
+    chaveta_sw.scale = (3.2, ESP_PAREDE * 3.0, 2.6)
+    aplicar_booleana(frontal_sup, chaveta_sw, 'DIFFERENCE')
+
+    # Rebaixo interno (16.4 x 28.8 mm) deixando parede frontal de 1.8 mm p/ a porca M12 dar rosca firme!
+    prof_reb_sw = ESP_PAREDE - PAREDE_Z_SWITCH_FAN  # 4.2 mm
+    y_c_reb_sw = y_junta_frente - (prof_reb_sw / 2.0) + 0.2
+    bpy.ops.mesh.primitive_cube_add(
+        size=1, location=(X_SWITCH_FRONTAL, y_c_reb_sw, Z_SWITCH_FRONTAL)
+    )
+    reb_sw = bpy.context.active_object
+    reb_sw.scale = (LARG_REBAIXO_SWITCH_X, prof_reb_sw + 0.4, ALT_REBAIXO_SWITCH_Z)
+    aplicar_booleana(frontal_sup, reb_sw, 'DIFFERENCE')
 
     # Traseiro (04A e 04B)
     bpy.ops.mesh.primitive_cube_add(size=1, location=(0, y_tras_c, z_inf_c))
@@ -114,10 +157,21 @@ def criar_paineis_estruturais():
     lat_dir_sup_f = _criar_quadrante_lateral("06C_Lat_Dir_Sup_Frontal",  x_dir_c, y_c_lat_frente, comp_lat_frente, z_sup_c, alt_sup)
     lat_dir_sup_t = _criar_quadrante_lateral("06D_Lat_Dir_Sup_Traseira", x_dir_c, y_c_lat_tras,   comp_lat_tras,   z_sup_c, alt_sup)
 
+    # Em 06C_Lat_Dir_Sup_Frontal: mesh deixando moldura limpa ao redor do Step-Down (Y=[-108..-28], Z=[144..176])
     cortar_mesh_quadrado_parede(
         lat_dir_sup_f, 'YZ', -122.0, -14.0,
-        z_corte_horiz + 14.0, z_junta_topo - 18.0, x_dir_c, ESP_PAREDE * 3.0
+        z_corte_horiz + 14.0, Z_STEPDOWN - 20.0, x_dir_c, ESP_PAREDE * 3.0
     )
+    cortar_mesh_quadrado_parede(
+        lat_dir_sup_f, 'YZ', -122.0, -14.0,
+        Z_STEPDOWN + 20.0, z_junta_topo - 18.0, x_dir_c, ESP_PAREDE * 3.0
+    )
+    # Janelinha retangular (36.0 x 16.0 mm) em 06C para enxergar o visor do Step-Down de fora!
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(x_dir_c, Y_STEPDOWN, Z_STEPDOWN))
+    jan_sd = bpy.context.active_object
+    jan_sd.scale = (ESP_PAREDE * 3.0, JANELA_VISOR_SD_Y, JANELA_VISOR_SD_Z)
+    aplicar_booleana(lat_dir_sup_f, jan_sd, 'DIFFERENCE')
+
     cortar_mesh_quadrado_parede(
         lat_dir_sup_t, 'YZ', 14.0, 128.0,
         z_corte_horiz + 14.0, z_junta_topo - 18.0, x_dir_c, ESP_PAREDE * 3.0
@@ -126,6 +180,7 @@ def criar_paineis_estruturais():
         lat_dir_inf_f, 'YZ', -128.0, -14.0,
         z_junta_base + 50.0, z_corte_horiz - 14.0, x_dir_c, ESP_PAREDE * 3.0
     )
+    # Mesh em 06B na área da fonte (Z=58..97 mm, livre dos 4 furos de parafuso das abraçadeiras em Z=47 e Z=108.5!)
     cortar_mesh_quadrado_parede(
         lat_dir_inf_t, 'YZ', 46.0, 134.0,
         z_junta_base + Z_ELEVACAO_FONTE + 8.0, z_junta_base + Z_ELEVACAO_FONTE + ALTURA_FONTE_Z - 4.0,

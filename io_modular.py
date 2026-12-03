@@ -9,8 +9,6 @@ import math
 from config import (
     ESP_PAREDE, FOLGA_SLIDE_MODULO, PROF_TRILHO_SLIDE, ESP_TRILHO_SLIDE,
     RAIO_BOTAO, X_BOTAO_POWER,
-    DIAM_FURO_SWITCH_FAN, LARG_REBAIXO_SWITCH_X, COMP_REBAIXO_SWITCH_Y,
-    PAREDE_Z_SWITCH_FAN, X_SWITCH_FANS,
     LARG_USB2, ALT_USB2, DIST_ENTRE_BORDAS_USB2, DIST_BORDA_USB2_P2,
     LARG_CORPO_QUAD_P2_X, ALT_CORPO_QUAD_P2_Y, DIST_INICIO_QUAD_P2_Z,
     COMP_FPC_CAUDA_X, ALT_FPC_CAUDA_Y, DIST_BORDA_PCB_FPC_Z,
@@ -30,11 +28,10 @@ from config import (
     z_rj45_real, z_usbc_real, z_hdmi_real, z_usb3_real, z_sd_real,
     y_io_topo, LARG_MOD_TOPO_Y, X_INI_MOD_TOPO, X_FIM_MOD_TOPO,
     X_INI_ESPELHO_TRAS, X_FIM_ESPELHO_TRAS, Z_INI_ESPELHO_TRAS, Z_FIM_ESPELHO_TRAS,
-    rot_z, rot_x,
 )
 from utils import (
     unir_objetos, extrudar_perfil_2d_xz, extrudar_perfil_2d_xy,
-    aplicar_booleana, criar_pino, criar_furo,
+    aplicar_booleana, criar_furo_parafuso_embutido_parede, criar_furo_rosca_m25,
 )
 
 
@@ -43,7 +40,7 @@ from utils import (
 # ==============================================================================
 def cortar_usb2_p2_caderno_exato(
     painel_alvo, x_fim_pcb_alvo, y_ref_io, z_face_ext_topo, z_face_int_baixo,
-    incluir_botao=True, x_bot=X_BOTAO_POWER, x_sw=X_SWITCH_FANS, pino_dir_na_parede=True
+    incluir_botao=True, x_bot=X_BOTAO_POWER, pino_dir_na_parede=True
 ):
     cortes = []
     esp_total_z = abs(z_face_ext_topo - z_face_int_baixo)
@@ -174,46 +171,31 @@ def cortar_usb2_p2_caderno_exato(
     reb_fpc.scale = (COMP_FPC_CAUDA_X, ALT_FPC_CAUDA_Y + 0.6, prof_reb_fpc + 0.6)
     cortes.append(reb_fpc)
 
-    # Furo de encaixe do pilar esquerdo no módulo superior (com 0.4 mm de folga p/ o PCB)
+    # Furo escareado embutido p/ parafuso M2.5 x 7 mm prendendo o pilar esquerdo da Trava em "L"
+    # Posicionado em y_ref_io - 3.1 mm (sobre a coluna traseira sólida -Y, 100% livre do cabo flat FPC!)
     x_pilar_esq_c = (x_ini_pcb_u - 0.4) - (ESP_PILAR_ESQ_USB / 2.0)
     x_pilar_dir_c = x_fim_pcb_u + (ESP_PILAR_DIR_USB / 2.0)
-    cortes.append(criar_furo((x_pilar_esq_c, y_ref_io, z_face_int_baixo), rot_z, orientar_em_y=True))
+    y_parafuso_esq = y_ref_io - 3.1
+    cortes.extend(
+        criar_furo_parafuso_embutido_parede(
+            (x_pilar_esq_c, y_parafuso_esq, z_face_ext_topo), 'Z', dir_ext_para_int, esp_parede=esp_total_z
+        )
+    )
 
     if not pino_dir_na_parede:
-        cortes.append(criar_furo((x_pilar_dir_c, y_ref_io, z_face_int_baixo), rot_z, orientar_em_y=True))
+        cortes.extend(
+            criar_furo_parafuso_embutido_parede(
+                (x_pilar_dir_c, y_ref_io, z_face_ext_topo), 'Z', dir_ext_para_int, esp_parede=esp_total_z
+            )
+        )
 
     if incluir_botao:
-        # 5. Furo do Botão Power de 16.3mm (em X = -53.5mm)
+        # 5. Furo justo do Botão Power de 16.0mm (Switch Caça foi realocado p/ o painel frontal 03B!)
         bpy.ops.mesh.primitive_cylinder_add(
             vertices=48, radius=RAIO_BOTAO, depth=esp_total_z * 3.0,
             location=(x_bot, y_ref_io, (z_face_ext_topo + z_face_int_baixo) / 2.0)
         )
         cortes.append(bpy.context.active_object)
-
-        # 6. Furo Ø 12.3mm + Chaveta + Rebaixo Interno p/ o Interruptor Caça 12V 20A das Ventoinhas (em X = -36.0mm)
-        bpy.ops.mesh.primitive_cylinder_add(
-            vertices=40, radius=DIAM_FURO_SWITCH_FAN / 2.0, depth=esp_total_z * 3.0,
-            location=(x_sw, y_ref_io, (z_face_ext_topo + z_face_int_baixo) / 2.0)
-        )
-        cortes.append(bpy.context.active_object)
-
-        # Rasgo guia anti-rotação (chaveta de 3.2mm da trava da tampa de segurança)
-        bpy.ops.mesh.primitive_cube_add(
-            size=1, location=(x_sw, y_ref_io + (DIAM_FURO_SWITCH_FAN / 2.0), (z_face_ext_topo + z_face_int_baixo) / 2.0)
-        )
-        chaveta_sw = bpy.context.active_object
-        chaveta_sw.scale = (3.2, 2.6, esp_total_z * 3.0)
-        cortes.append(chaveta_sw)
-
-        # Rebaixo interno deixando parede de 2.4mm para a rosca M12 curta prender com folga
-        prof_reb_sw = esp_total_z - PAREDE_Z_SWITCH_FAN
-        z_c_reb_sw = z_face_int_baixo - dir_ext_para_int * (prof_reb_sw / 2.0)
-        bpy.ops.mesh.primitive_cube_add(
-            size=1, location=(x_sw, y_ref_io, z_c_reb_sw)
-        )
-        reb_sw = bpy.context.active_object
-        reb_sw.scale = (LARG_REBAIXO_SWITCH_X, COMP_REBAIXO_SWITCH_Y, prof_reb_sw + 0.4)
-        cortes.append(reb_sw)
 
     # Aplicar os cortes de forma limpa
     aplicar_booleana(painel_alvo, unir_objetos(cortes), 'DIFFERENCE')
@@ -223,19 +205,20 @@ def cortar_usb2_p2_caderno_exato(
 def criar_trava_usb_p2_medidas_caderno(
     nome, x_ini_pcb, x_degrau_l, x_fim_pcb, y_io, y_pcb,
     z_encosto_painel, dir_altura_z, pino_dir_na_parede=True,
-    painel_lat_dir=None, furos_map=None
+    painel_lat_dir=None, furos_map=None,
+    larg_y_custom=None, esp_ponte_custom=None
 ):
     """
-    Constrói a trava em 'L' como um ÚNICO perfil contínuo 2D em XZ (eliminando qualquer
-    separação/desconexão na parede da descida), com:
-    - Folga axial (+0.4 mm na ponta da cauda e +1.2 mm no degrau sob o P2).
-    - Abertura lateral total na face +Y do pilar esquerdo para o conector branco do cabo flat (FPC).
+    Trava em 'L' monolítica (perfil 2D único em XZ), 100% PARAFUSADA com 2x M2.5 x 7 mm:
+    - Pilar esquerdo (7.0 mm): rosca vertical Ø 2.2 mm na coluna traseira (-Y), mantendo toda
+      a face +Y aberta para o conector branco do cabo flat (FPC).
+    - Pilar direito (6.0 mm): rosca horizontal Ø 2.2 mm parafusada através da parede direita 06C.
     """
-    larg_y_trava = 11.5
-    esp_ponte = 3.5
-    esp_parede_degrau = 4.5
+    larg_y_trava = larg_y_custom if larg_y_custom is not None else 11.5
+    esp_ponte = esp_ponte_custom if esp_ponte_custom is not None else 3.5
+    esp_parede_degrau = 4.5 if esp_ponte_custom is None else 3.0
 
-    alt_int_corpo_17cm  = LARG_CORPO_USB_Y - 2.4                        # 14.6 mm (com folga real p/ encaixe do pino)
+    alt_int_corpo_17cm  = LARG_CORPO_USB_Y - 2.4                        # 14.6 mm
     alt_int_cauda_305cm = alt_int_corpo_17cm + DEGRAU_DESCIDA_L_USB_Y   # 28.1 mm
 
     x_ini_real    = x_ini_pcb - 0.4
@@ -246,7 +229,6 @@ def criar_trava_usb_p2_medidas_caderno(
     def _z(h):
         return z_encosto_painel + dir_altura_z * h
 
-    # Perfil 2D contínuo em XZ (12 vértices -> sólido monolítico sem costuras internas)
     pts_trava_xz = [
         (x_pil_esq_ext,                    _z(0.0)),
         (x_ini_real,                       _z(0.0)),
@@ -263,26 +245,9 @@ def criar_trava_usb_p2_medidas_caderno(
     ]
     trava = extrudar_perfil_2d_xz(nome, pts_trava_xz, y_io, larg_y_trava)
 
-    # 1. Pinos de fixação unidos via booleana UNION real
+    # 1. Abertura lateral livre no pilar esquerdo (face +Y do PCB) p/ encaixe do cabo flat (FPC)
+    #    Mantém a coluna estrutural traseira (-Y, 5.35 mm de espessura) 100% íntegra p/ o parafuso M2.5!
     x_pil_esq = x_ini_real - (ESP_PILAR_ESQ_USB / 2.0)
-    pinos = [criar_pino((x_pil_esq, y_io, z_encosto_painel), rot_z, orientar_em_y=True)]
-
-    if pino_dir_na_parede:
-        z_pino_lat = _z(alt_int_corpo_17cm * 0.55)
-        x_face_parede_dir = x_fim_pcb + ESP_PILAR_DIR_USB
-        pinos.append(criar_pino((x_face_parede_dir, y_io, z_pino_lat), rot_x, orientar_em_y=False))
-        if painel_lat_dir is not None and furos_map is not None:
-            furos_map[painel_lat_dir].append(
-                criar_furo((x_face_parede_dir, y_io, z_pino_lat), rot_x, orientar_em_y=False)
-            )
-    else:
-        x_pil_dir = x_fim_pcb + (ESP_PILAR_DIR_USB / 2.0)
-        pinos.append(criar_pino((x_pil_dir, y_io, z_encosto_painel), rot_z, orientar_em_y=True))
-
-    aplicar_booleana(trava, unir_objetos(pinos), 'UNION')
-
-    # 2. Abertura lateral livre no pilar esquerdo (face +Y do PCB) p/ encaixe do cabo flat (FPC)
-    #    Mantém a coluna estrutural traseira (-Y, atrás do PCB liso) e a base do pino superior intactas!
     h_ini_jan_fpc = 2.8
     h_fim_jan_fpc = alt_int_cauda_305cm - 0.5
     z_c_jan_fpc   = _z((h_ini_jan_fpc + h_fim_jan_fpc) / 2.0)
@@ -296,6 +261,27 @@ def criar_trava_usb_p2_medidas_caderno(
     c_jan_fpc = bpy.context.active_object
     c_jan_fpc.scale = (ESP_PILAR_ESQ_USB + 2.4, y_fim_jan_fpc - y_ini_jan_fpc, alt_jan_fpc)
     aplicar_booleana(trava, c_jan_fpc, 'DIFFERENCE')
+
+    # 2. Furos de rosca M2.5 (Ø 2.2 mm) nos dois pilares (substituem os pinos frágeis!)
+    y_parafuso_esq = y_io - 3.1
+    f_rosca_esq = criar_furo_rosca_m25((x_pil_esq, y_parafuso_esq, z_encosto_painel), 'Z', dir_altura_z, prof=6.5)
+    aplicar_booleana(trava, f_rosca_esq, 'DIFFERENCE')
+
+    if pino_dir_na_parede:
+        z_par_lat = _z(alt_int_corpo_17cm * 0.55)
+        x_face_parede_dir = x_fim_pcb + ESP_PILAR_DIR_USB
+        f_rosca_dir = criar_furo_rosca_m25((x_face_parede_dir, y_io, z_par_lat), 'X', -1.0, prof=5.2)
+        aplicar_booleana(trava, f_rosca_dir, 'DIFFERENCE')
+        if painel_lat_dir is not None and furos_map is not None:
+            furos_map[painel_lat_dir].extend(
+                criar_furo_parafuso_embutido_parede(
+                    (x_face_parede_dir + ESP_PAREDE, y_io, z_par_lat), 'X', -1.0
+                )
+            )
+    else:
+        x_pil_dir = x_fim_pcb + (ESP_PILAR_DIR_USB / 2.0)
+        f_rosca_dir = criar_furo_rosca_m25((x_pil_dir, y_io, z_encosto_painel), 'Z', dir_altura_z, prof=6.5)
+        aplicar_booleana(trava, f_rosca_dir, 'DIFFERENCE')
 
     # 3. Rasgos guia de 2.0 mm no fundo dos dois patamares (corpo e cauda) para assentar o PCB
     bpy.ops.mesh.primitive_cube_add(
@@ -339,14 +325,6 @@ def cortar_trilho_femea_modulo_topo(topo_frontal):
     c_ranhura = bpy.context.active_object
     c_ranhura.scale = (comp_ranhura_x, larg_ranhura_y, ESP_TRILHO_SLIDE)
     aplicar_booleana(topo_frontal, c_ranhura, 'DIFFERENCE')
-
-    # 3. Alívio inferior de 23.5 mm p/ o corpo do Interruptor Caça 12V 20A sob o painel 02A
-    prof_reb_sw = ESP_PAREDE - PAREDE_Z_SWITCH_FAN
-    z_c_reb_sw = z_junta_topo + (prof_reb_sw / 2.0)
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(X_SWITCH_FANS, y_io_topo, z_c_reb_sw))
-    c_alivio_sw = bpy.context.active_object
-    c_alivio_sw.scale = (LARG_REBAIXO_SWITCH_X, COMP_REBAIXO_SWITCH_Y, prof_reb_sw + 0.4)
-    aplicar_booleana(topo_frontal, c_alivio_sw, 'DIFFERENCE')
 
 
 def criar_modulo_slide_topo_io(

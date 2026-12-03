@@ -13,10 +13,10 @@ from config import (
     ALT_USBC, LARG_USBC, ALT_HDMI, ACIMA_PCB_HDMI, AFUNDADO_PCB_HDMI,
     ALT_USB3, LARG_TOTAL_USB3, ACIMA_PCB_USB3, AFUNDADO_PCB_USB3,
     ALT_SD, LARG_SD,
-    PAREDE_Z_SWITCH_FAN, X_SWITCH_FANS,
-    z_junta_topo, z_base_pcb_real, y_borda_dir_pcb,
+    PAREDE_Z_SWITCH_FAN, X_SWITCH_FRONTAL, Z_SWITCH_FRONTAL, PROF_CORPO_SWITCH_Y,
+    Y_STEPDOWN, Z_STEPDOWN, x_junta_dir, y_ext_frente,
+    z_base_pcb_real, y_borda_dir_pcb,
     z_rj45_real, z_usbc_real, z_hdmi_real, z_usb3_real, z_sd_real,
-    y_io_topo,
 )
 from utils import (
     atribuir_cor, unir_objetos,
@@ -275,27 +275,49 @@ def criar_modelos_referencia():
     ])
     placa_unica.name = "REF_01_Placa_Mae_Completa_Unica"
 
-    # Modelo de Referência 3D do Interruptor Caça 12V 20A com Tampa de Segurança Retrátil Vermelha
-    z_ext_teto = z_junta_topo + ESP_PAREDE
-    z_assento_sw = z_ext_teto - PAREDE_Z_SWITCH_FAN
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(X_SWITCH_FANS, y_io_topo, z_assento_sw - 11.0))
+    # Modelo de Referência 3D do Interruptor Caça 12V 20A (real: 28.0 x 15.7 x 20.0 mm) no Painel Frontal 03B!
+    y_assento_sw = y_ext_frente + PAREDE_Z_SWITCH_FAN  # -150.2 mm
+    bpy.ops.mesh.primitive_cube_add(
+        size=1, location=(X_SWITCH_FRONTAL, y_assento_sw + (PROF_CORPO_SWITCH_Y / 2.0), Z_SWITCH_FRONTAL)
+    )
     sw_corpo = bpy.context.active_object
-    sw_corpo.scale = (16.0, 21.0, 22.0)
+    sw_corpo.scale = (15.7, PROF_CORPO_SWITCH_Y, 28.0)
     atribuir_cor(sw_corpo, "Mat_RJ45_Preto", (0.12, 0.13, 0.15, 1.0))
 
     bpy.ops.mesh.primitive_cylinder_add(
         vertices=32, radius=6.0, depth=12.0,
-        location=(X_SWITCH_FANS, y_io_topo, z_assento_sw + 6.0)
+        location=(X_SWITCH_FRONTAL, y_assento_sw - 6.0, Z_SWITCH_FRONTAL),
+        rotation=(math.pi / 2.0, 0.0, 0.0)
     )
     sw_rosca = bpy.context.active_object
     atribuir_cor(sw_rosca, "Mat_Conector_Metal", (0.72, 0.75, 0.78, 1.0))
 
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(X_SWITCH_FANS, y_io_topo + 2.0, z_ext_teto + 8.5))
+    bpy.ops.mesh.primitive_cube_add(
+        size=1, location=(X_SWITCH_FRONTAL, y_ext_frente - 8.5, Z_SWITCH_FRONTAL + 2.0)
+    )
     sw_tampa = bpy.context.active_object
-    sw_tampa.scale = (16.5, 34.0, 15.0)
+    sw_tampa.scale = (16.5, 15.0, 34.0)
     atribuir_cor(sw_tampa, "Mat_Tampa_Switch_Vermelha", (0.82, 0.08, 0.10, 1.0))
 
     sw_ref = unir_objetos([sw_corpo, sw_rosca, sw_tampa])
     sw_ref.name = "REF_02_Interruptor_Fans_12V"
 
-    return [placa_unica, sw_ref]
+    # Modelo de Referência 3D do Módulo Step-Down DC-DC (51.0 x 20.0 x 26.2 mm com visor) em 06C
+    bpy.ops.mesh.primitive_cube_add(
+        size=1, location=(x_junta_dir - 10.0, Y_STEPDOWN, Z_STEPDOWN)
+    )
+    sd_corpo = bpy.context.active_object
+    sd_corpo.scale = (20.0, 51.0, 26.2)
+    atribuir_cor(sd_corpo, "Mat_StepDown_Azul", (0.06, 0.24, 0.58, 1.0))
+
+    bpy.ops.mesh.primitive_cube_add(
+        size=1, location=(x_junta_dir - 0.4, Y_STEPDOWN, Z_STEPDOWN)
+    )
+    sd_visor = bpy.context.active_object
+    sd_visor.scale = (1.2, 24.0, 11.0)
+    atribuir_cor(sd_visor, "Mat_Tampa_Switch_Vermelha", (0.82, 0.08, 0.10, 1.0))
+
+    sd_ref = unir_objetos([sd_corpo, sd_visor])
+    sd_ref.name = "REF_03_StepDown_DC_Visor"
+
+    return [placa_unica, sw_ref, sd_ref]

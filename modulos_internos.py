@@ -20,6 +20,8 @@ from config import (
     LARGURA_FONTE_X, ALTURA_FONTE_Z, COMP_FONTE_Y, ESP_PAREDE_FONTE, DIAM_CABO_FONTE,
     COMP_HASTE_ENROLADOR_Y, LARG_HASTE_ENROLADOR_X, ALT_HASTE_ENROLADOR_Z,
     ESP_ABA_ENROLADOR_Y, LARG_ABA_ENROLADOR_X, ALT_ABA_ENROLADOR_Z,
+    COMP_STEPDOWN_Y, LARG_STEPDOWN_X, ALT_STEPDOWN_Z,
+    Y_STEPDOWN, Z_STEPDOWN,
     DIAM_FIO_FONTE, BOCA_FIO_FONTE,
     LARG_CORRIGIDA_JACK_X, COMP_CORRIGIDO_JACK_Z, COMP_CORPO_L_ABAIXO_Z,
     PROF_DC_JACK_Y, ALT_ABINHA_DC_Z, DIAM_PLUG_L_FONTE,
@@ -38,6 +40,7 @@ from config import (
 from utils import (
     unir_objetos, extrudar_perfil_2d_xz, aplicar_booleana,
     criar_pino, criar_furo, criar_peca_borboleta_plana,
+    criar_furo_parafuso_embutido_parede, criar_furo_rosca_m25,
     cortar_mesh_quadrado_parede, cortar_mesh_quadrado_total_fan,
 )
 
@@ -210,13 +213,12 @@ def criar_suportes_fans_e_exaustor(
 
 
 # ==============================================================================
-# 3. SUPORTE DA FONTE INTEGRADO À PAREDE (COM ENROLADOR "T" E TÚNEL 100% LIMPO)
+# 3. SUPORTE DA FONTE EM 2 ABRAÇADEIRAS EM "U" PARAFUSADAS (4x M2.5 x 7 MM!)
+#    - 07A_Abracadeira_Fonte_Frontal_Enrolador (com batente + rasgo U + enrolador T)
+#    - 07B_Abracadeira_Fonte_Traseira (abraça perto da tomada AC p/ aguentar tira-e-bota)
 # ==============================================================================
 def criar_corte_u_saida_cabo_xz(x_c, y_c, prof_y, z_centro_arco, z_topo_aberto, diametro):
-    """
-    Gera um único sólido BMesh contínuo em formato de 'U' (sem auto-interseção
-    entre cilindro e cubo), garantindo booleana 100% manifold e sem parede fantasma.
-    """
+    """Perfil BMesh contínuo em formato de 'U' (sem auto-interseção, 100% manifold)."""
     raio = diametro / 2.0
     pts = [(x_c - raio, z_topo_aberto)]
     num_seg = 28
@@ -227,82 +229,186 @@ def criar_corte_u_saida_cabo_xz(x_c, y_c, prof_y, z_centro_arco, z_topo_aberto, 
     return extrudar_perfil_2d_xz("Corte_U_Cabo_Fonte", pts, y_c, prof_y)
 
 
-def criar_suporte_fonte_integrado(lat_dir_inf_t, traseiro_inf, furos_map, incluir_enrolador=True):
-    bpy.ops.mesh.primitive_cube_add(
-        size=1, location=(x_c_bloco_suporte, y_centro_suporte, z_centro_bloco_suporte)
+def _criar_abracadeira_u_fonte(
+    nome, y_ini, y_fim, y_parafuso, lat_dir_inf_t, furos_map,
+    com_batente_frontal=False, com_enrolador=False
+):
+    esp_aro = 4.5
+    x_dir = x_junta_dir                               # +64.0 mm (encosta na parede 06B)
+    x_int = x_dir - LARGURA_FONTE_X                   # +33.4 mm
+    x_ext = x_int - esp_aro                           # +28.9 mm
+    x_orelha_ini = x_dir - 10.0                       # +54.0 mm (10 mm de base p/ rosca M2.5!)
+
+    z_inf_int = z_chao_interno_fonte                  # 54.2 mm
+    z_sup_int = z_chao_interno_fonte + ALTURA_FONTE_Z # 101.0 mm
+    z_inf_ext = z_inf_int - esp_aro                   # 49.7 mm
+    z_sup_ext = z_sup_int + esp_aro                   # 105.5 mm
+    z_orelha_inf = z_inf_ext - 7.5                    # 42.2 mm -> centro parafuso = 46.2 mm
+    z_orelha_sup = z_sup_ext + 7.5                    # 113.0 mm -> centro parafuso = 109.0 mm
+    z_par_inf = 46.2
+    z_par_sup = 109.0
+
+    # Perfil 2D contínuo em XZ (aro em U + orelha superior + orelha inferior em peça única!)
+    pts_aro_xz = [
+        (x_dir,        z_orelha_inf),
+        (x_dir,        z_inf_int),
+        (x_int,        z_inf_int),
+        (x_int,        z_sup_int),
+        (x_dir,        z_sup_int),
+        (x_dir,        z_orelha_sup),
+        (x_orelha_ini, z_orelha_sup),
+        (x_orelha_ini, z_sup_ext),
+        (x_ext,        z_sup_ext),
+        (x_ext,        z_inf_ext),
+        (x_orelha_ini, z_inf_ext),
+        (x_orelha_ini, z_orelha_inf),
+    ]
+    comp_y = y_fim - y_ini
+    y_c = (y_ini + y_fim) / 2.0
+    aro = extrudar_perfil_2d_xz(nome, pts_aro_xz, y_c, comp_y)
+
+    # Batente frontal (5.0 mm) + rasgo em "U" p/ saída do cabo DC + enrolador "T" integrado!
+    if com_batente_frontal:
+        esp_bat = 5.0
+        y_bat_ext = y_ini - esp_bat                   # 35.4 mm
+        y_bat_c   = y_ini - (esp_bat / 2.0) + 0.5
+        bpy.ops.mesh.primitive_cube_add(
+            size=1, location=((x_ext + x_dir) / 2.0, y_bat_c, (z_inf_ext + z_sup_ext) / 2.0)
+        )
+        bat = bpy.context.active_object
+        bat.scale = (x_dir - x_ext, esp_bat + 1.0, z_sup_ext - z_inf_ext)
+        bpy.ops.object.transform_apply(scale=True)
+        aplicar_booleana(aro, bat, 'UNION')
+
+        corte_u = criar_corte_u_saida_cabo_xz(
+            x_centro_fonte, y_bat_ext + (esp_bat / 2.0), esp_bat * 4.0,
+            z_furo_cabo, z_sup_ext + 4.0, DIAM_CABO_FONTE
+        )
+        aplicar_booleana(aro, corte_u, 'DIFFERENCE')
+
+        if com_enrolador:
+            z_enrolador = z_inf_ext + 9.5  # Z = 59.2 mm (abaixo do vale do cabo)
+            embutimento_y = 2.0
+            y_c_haste = y_bat_ext - (COMP_HASTE_ENROLADOR_Y / 2.0) + (embutimento_y / 2.0)
+            bpy.ops.mesh.primitive_cube_add(size=1, location=(x_centro_fonte, y_c_haste, z_enrolador))
+            haste_t = bpy.context.active_object
+            haste_t.scale = (LARG_HASTE_ENROLADOR_X, COMP_HASTE_ENROLADOR_Y + embutimento_y, ALT_HASTE_ENROLADOR_Z)
+            bpy.ops.object.transform_apply(scale=True)
+            aplicar_booleana(aro, haste_t, 'UNION')
+
+            y_ponta_haste = y_bat_ext - COMP_HASTE_ENROLADOR_Y
+            y_c_aba = y_ponta_haste - (ESP_ABA_ENROLADOR_Y / 2.0) + 0.5
+            bpy.ops.mesh.primitive_cube_add(size=1, location=(x_centro_fonte, y_c_aba, z_enrolador))
+            aba_t = bpy.context.active_object
+            aba_t.scale = (LARG_ABA_ENROLADOR_X, ESP_ABA_ENROLADOR_Y + 1.0, ALT_ABA_ENROLADOR_Z)
+            bpy.ops.object.transform_apply(scale=True)
+            aplicar_booleana(aro, aba_t, 'UNION')
+
+    # Furos de rosca M2.5 (Ø 2.2 mm) nas 2 orelhas + furos escareados correspondentes em 06B
+    for z_p in [z_par_inf, z_par_sup]:
+        f_rosca = criar_furo_rosca_m25((x_dir, y_parafuso, z_p), 'X', -1.0, prof=6.0)
+        aplicar_booleana(aro, f_rosca, 'DIFFERENCE')
+        if lat_dir_inf_t is not None and furos_map is not None:
+            furos_map[lat_dir_inf_t].extend(
+                criar_furo_parafuso_embutido_parede((x_dir + ESP_PAREDE, y_parafuso, z_p), 'X', -1.0)
+            )
+
+    return aro
+
+
+def criar_abracadeiras_fonte_parafusadas(lat_dir_inf_t, furos_map, incluir_enrolador=True):
+    """Cria as 2 abraçadeiras em U da fonte (4x M2.5 x 7 mm na parede direita 06B)."""
+    y_frente_fonte = y_junta_tras - COMP_FONTE_Y  # +40.4 mm
+    aro_frontal = _criar_abracadeira_u_fonte(
+        "07A_Abracadeira_Fonte_Frontal_Enrolador",
+        y_ini=y_frente_fonte, y_fim=y_frente_fonte + 20.0, y_parafuso=y_frente_fonte + 10.0,
+        lat_dir_inf_t=lat_dir_inf_t, furos_map=furos_map,
+        com_batente_frontal=True, com_enrolador=incluir_enrolador
     )
-    suporte_fonte = bpy.context.active_object
-    suporte_fonte.name = "07_Suporte_Fonte_Integrado_Parede"
-    suporte_fonte.scale = (larg_suporte_sem_parede_dir, comp_ext_suporte, alt_ext_suporte)
+    aro_traseiro = _criar_abracadeira_u_fonte(
+        "07B_Abracadeira_Fonte_Traseira",
+        y_ini=y_junta_tras - 30.0, y_fim=y_junta_tras - 10.0, y_parafuso=y_junta_tras - 20.0,
+        lat_dir_inf_t=lat_dir_inf_t, furos_map=furos_map,
+        com_batente_frontal=False, com_enrolador=False
+    )
+    return [aro_frontal, aro_traseiro]
+
+
+# ==============================================================================
+# 3B. SUPORTE PARAFUSADO DO STEP-DOWN DC-DC (18_Suporte_StepDown_DC — 2x M2.5 x 7 MM)
+# ==============================================================================
+def criar_suporte_stepdown_parafusado(
+    nome="18_Suporte_StepDown_DC",
+    x_encosto_dir=x_junta_dir, y_centro=Y_STEPDOWN, z_centro=Z_STEPDOWN,
+    lat_dir_sup_f=None, furos_map=None
+):
+    """
+    Suporte/berço aberto p/ o Step-Down DC-DC (51.0 x 20.0 x 26.2 mm com visor),
+    pressionando o visor contra a janelinha da parede 06C e fixado com 2x M2.5 x 7 mm.
+    Possui saídas amplas nas duas pontas para os fios IN (19V) e OUT (12V) + ventilação traseira.
+    """
+    esp_par = 3.2
+    comp_ext_y = COMP_STEPDOWN_Y + 2.0 * esp_par    # 58.0 mm
+    larg_ext_x = LARG_STEPDOWN_X + esp_par          # 23.6 mm
+    alt_ext_z  = ALT_STEPDOWN_Z + 2.0 * esp_par     # 33.2 mm
+
+    x_c_bloco = x_encosto_dir - (larg_ext_x / 2.0)
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(x_c_bloco, y_centro, z_centro))
+    sup = bpy.context.active_object
+    sup.name = nome
+    sup.scale = (larg_ext_x, comp_ext_y, alt_ext_z)
     bpy.ops.object.transform_apply(scale=True)
 
-    # 1. Corte sequencial limpo do vão principal da fonte (sem faces coplanares)
-    bpy.ops.mesh.primitive_cube_add(
-        size=1, location=(x_centro_fonte + 2.0, y_junta_tras - (COMP_FONTE_Y / 2.0) + 1.0, z_centro_fonte + 2.0)
-    )
-    vao_fonte = bpy.context.active_object
-    vao_fonte.scale = (LARGURA_FONTE_X + 4.0, COMP_FONTE_Y + 2.0, ALTURA_FONTE_Z + 4.0)
-    aplicar_booleana(suporte_fonte, vao_fonte, 'DIFFERENCE')
+    # 2 orelhas laterais (10 mm de largura em Y, 10 mm de espessura em X contra 06C) p/ 2x M2.5 x 7 mm
+    larg_orelha_y = 10.0
+    alt_orelha_z  = 12.0
+    prof_orelha_x = 10.0
+    dy_parafuso   = (comp_ext_y / 2.0) + (larg_orelha_y / 2.0)  # 34.0 mm do centro!
 
-    # 2. Corte do rasgo em "U" na parede frontal usando perfil BMesh único (zero parede fantasma)
-    z_topo_rasgo = z_base_ext_suporte + alt_ext_suporte + 4.0
-    corte_u = criar_corte_u_saida_cabo_xz(
-        x_centro_fonte, y_parede_frente_suporte, ESP_PAREDE_FONTE * 4.0,
-        z_furo_cabo, z_topo_rasgo, DIAM_CABO_FONTE
-    )
-    aplicar_booleana(suporte_fonte, corte_u, 'DIFFERENCE')
-
-    # 3. Mesh quadrado no chão do suporte da fonte
-    cortar_mesh_quadrado_parede(
-        suporte_fonte, 'XY',
-        x_junta_dir - LARGURA_FONTE_X + 4.0, x_junta_dir - 4.0,
-        y_parede_frente_suporte + 8.0, y_junta_tras - 8.0,
-        z_base_ext_suporte + (ESP_PAREDE_FONTE / 2.0), ESP_PAREDE_FONTE * 3.0
-    )
-
-    # 4. Enrolador em formato "T" integrado diretamente na face frontal externa do suporte da fonte
-    #    (logo abaixo do fundo do vale do rasgo em "U" em Z = 69.66 mm)
-    if incluir_enrolador:
-        z_enrolador = z_base_ext_suporte + 9.5  # Z = 59.5 mm (entre a base 50.0 e o vale 69.66)
-        embutimento_y = 2.0
-        comp_total_haste_y = COMP_HASTE_ENROLADOR_Y + embutimento_y
-        y_c_haste = y_face_ext_frente_fonte - (COMP_HASTE_ENROLADOR_Y / 2.0) + (embutimento_y / 2.0)
-
-        bpy.ops.mesh.primitive_cube_add(size=1, location=(x_centro_fonte, y_c_haste, z_enrolador))
-        haste_t = bpy.context.active_object
-        haste_t.scale = (LARG_HASTE_ENROLADOR_X, comp_total_haste_y, ALT_HASTE_ENROLADOR_Z)
-        bpy.ops.object.transform_apply(scale=True)
-        aplicar_booleana(suporte_fonte, haste_t, 'UNION')
-
-        y_ponta_haste = y_face_ext_frente_fonte - COMP_HASTE_ENROLADOR_Y
-        y_c_aba = y_ponta_haste - (ESP_ABA_ENROLADOR_Y / 2.0) + 0.5
-        bpy.ops.mesh.primitive_cube_add(size=1, location=(x_centro_fonte, y_c_aba, z_enrolador))
-        aba_t = bpy.context.active_object
-        aba_t.scale = (LARG_ABA_ENROLADOR_X, ESP_ABA_ENROLADOR_Y + 1.0, ALT_ABA_ENROLADOR_Z)
-        bpy.ops.object.transform_apply(scale=True)
-        aplicar_booleana(suporte_fonte, aba_t, 'UNION')
-
-    # 5. Pinos de fixação reforçada do suporte da fonte (2 no chão + 2 na frente + 1 traseiro)
-    pinos_fonte = []
-    z_chao_c = z_base_ext_suporte + (ESP_PAREDE_FONTE / 2.0)
-
-    for py_chao in [y_centro_suporte - 28.0, y_centro_suporte + 28.0]:
-        pinos_fonte.append(criar_pino((x_junta_dir, py_chao, z_chao_c), rot_x, orientar_em_y=True))
-        furos_map[lat_dir_inf_t].append(criar_furo((x_junta_dir, py_chao, z_chao_c), rot_x, orientar_em_y=True))
-
-    for pz_frente in [z_chao_interno_fonte + 12.0, z_chao_interno_fonte + 34.0]:
-        pinos_fonte.append(criar_pino((x_junta_dir, y_parede_frente_suporte, pz_frente), rot_x, orientar_em_y=False))
-        furos_map[lat_dir_inf_t].append(
-            criar_furo((x_junta_dir, y_parede_frente_suporte, pz_frente), rot_x, orientar_em_y=False)
+    for sinal_y in [-1.0, 1.0]:
+        y_or = y_centro + sinal_y * (dy_parafuso - 0.5)
+        bpy.ops.mesh.primitive_cube_add(
+            size=1, location=(x_encosto_dir - (prof_orelha_x / 2.0), y_or, z_centro)
         )
+        or_obj = bpy.context.active_object
+        or_obj.scale = (prof_orelha_x, larg_orelha_y + 1.0, alt_orelha_z)
+        bpy.ops.object.transform_apply(scale=True)
+        aplicar_booleana(sup, or_obj, 'UNION')
 
-    pinos_fonte.append(criar_pino((x_parede_esq_fonte, y_junta_tras, z_centro_bloco_suporte), rot_y, orientar_em_y=True))
-    furos_map[traseiro_inf].append(
-        criar_furo((x_parede_esq_fonte, y_junta_tras, z_centro_bloco_suporte), rot_y, orientar_em_y=True)
+    # 1. Cavidade interna do Step-Down (aberta em +X para encostar o visor na janelinha de 06C)
+    x_c_cav = x_encosto_dir - (LARG_STEPDOWN_X / 2.0) + 1.0
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(x_c_cav, y_centro, z_centro))
+    cav = bpy.context.active_object
+    cav.scale = (LARG_STEPDOWN_X + 2.0, COMP_STEPDOWN_Y, ALT_STEPDOWN_Z)
+    aplicar_booleana(sup, cav, 'DIFFERENCE')
+
+    # 2. Aberturas laterais amplas nas duas pontas (Y_min e Y_max) p/ entrada/saída dos fios IN e OUT
+    bpy.ops.mesh.primitive_cube_add(
+        size=1, location=(x_encosto_dir - (LARG_STEPDOWN_X / 2.0) - 1.0, y_centro, z_centro)
     )
+    pass_fios = bpy.context.active_object
+    pass_fios.scale = (LARG_STEPDOWN_X - 4.0, comp_ext_y + 4.0, ALT_STEPDOWN_Z - 10.0)
+    aplicar_booleana(sup, pass_fios, 'DIFFERENCE')
 
-    aplicar_booleana(suporte_fonte, unir_objetos(pinos_fonte), 'UNION')
-    return suporte_fonte
+    # 3. Janela traseira de ventilação na face interna (-X) para dissipação térmica do Step-Down
+    bpy.ops.mesh.primitive_cube_add(
+        size=1, location=(x_encosto_dir - larg_ext_x, y_centro, z_centro)
+    )
+    vent_tras = bpy.context.active_object
+    vent_tras.scale = (esp_par * 3.0, COMP_STEPDOWN_Y - 12.0, ALT_STEPDOWN_Z - 9.0)
+    aplicar_booleana(sup, vent_tras, 'DIFFERENCE')
+
+    # 4. Furos de rosca M2.5 (Ø 2.2 mm) nas 2 orelhas + furos escareados em 06C
+    for sinal_y in [-1.0, 1.0]:
+        py = y_centro + sinal_y * dy_parafuso
+        f_rosca = criar_furo_rosca_m25((x_encosto_dir, py, z_centro), 'X', -1.0, prof=6.0)
+        aplicar_booleana(sup, f_rosca, 'DIFFERENCE')
+        if lat_dir_sup_f is not None and furos_map is not None:
+            furos_map[lat_dir_sup_f].extend(
+                criar_furo_parafuso_embutido_parede((x_encosto_dir + ESP_PAREDE, py, z_centro), 'X', -1.0)
+            )
+
+    return sup
 
 
 # ==============================================================================
