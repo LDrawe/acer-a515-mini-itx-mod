@@ -19,7 +19,7 @@ def configurar_cena_limpa():
     scene.unit_settings.system = 'METRIC'
     scene.unit_settings.scale_length = 0.001
     scene.unit_settings.length_unit = 'MILLIMETERS'
-    scene.tool_settings.use_snap = True
+    scene.tool_settings.use_snap = False
     scene.tool_settings.snap_elements = {'VERTEX', 'EDGE'}
     scene.tool_settings.snap_target = 'CLOSEST'
 
@@ -62,7 +62,7 @@ def mover_para_colecao(obj, nome_colecao):
     col_destino.objects.link(obj)
 
 
-def criar_material(nome, rgba):
+def criar_material(nome, rgba, roughness=0.45):
     mat = bpy.data.materials.get(nome)
     if mat is None:
         mat = bpy.data.materials.new(name=nome)
@@ -70,15 +70,17 @@ def criar_material(nome, rgba):
         bsdf = mat.node_tree.nodes.get("Principled BSDF")
         if bsdf:
             bsdf.inputs["Base Color"].default_value = rgba
+            if "Roughness" in bsdf.inputs:
+                bsdf.inputs["Roughness"].default_value = roughness
     mat.diffuse_color = rgba
     return mat
 
 
-def atribuir_cor(obj, nome_mat, rgba):
+def atribuir_cor(obj, nome_mat, rgba, roughness=0.45):
     if obj is None:
         return
     obj.color = rgba
-    mat = criar_material(nome_mat, rgba)
+    mat = criar_material(nome_mat, rgba, roughness=roughness)
     if obj.data.materials:
         obj.data.materials[0] = mat
     else:
@@ -160,23 +162,52 @@ def extrudar_perfil_2d_yz(nome, pontos_yz, x_centro, espessura_x):
     return obj
 
 
-def aplicar_booleana(base, ferramenta, operacao='DIFFERENCE'):
+def aplicar_booleana(base, ferramenta, operacao='DIFFERENCE', rapido_manifold=False):
     if ferramenta is None or base is None:
         return
     backup_mesh = base.data.copy()
     mod = base.modifiers.new(name="Bool", type='BOOLEAN')
     mod.operation = operacao
+    usou_manifold = False
     try:
-        mod.solver = 'EXACT'
-        mod.use_self = True
-        mod.use_hole_tolerant = True
-    except AttributeError:
-        pass
+        if rapido_manifold:
+            mod.solver = 'MANIFOLD'
+            usou_manifold = True
+        else:
+            mod.solver = 'EXACT'
+            mod.use_self = True
+            mod.use_hole_tolerant = True
+    except (AttributeError, TypeError):
+        try:
+            mod.solver = 'EXACT'
+            mod.use_self = True
+            mod.use_hole_tolerant = True
+        except AttributeError:
+            pass
     mod.object = ferramenta
     bpy.context.view_layer.objects.active = base
     bpy.ops.object.modifier_apply(modifier=mod.name)
 
-    if len(base.data.vertices) < 8 or base.dimensions.length < 5.0:
+    falhou = len(base.data.vertices) < 8 or base.dimensions.length < 5.0
+    if falhou and usou_manifold:
+        # Fallback automático p/ EXACT caso o solver MANIFOLD rejeite alguma geometria
+        mesh_falho = base.data
+        base.data = backup_mesh.copy()
+        bpy.data.meshes.remove(mesh_falho)
+        mod2 = base.modifiers.new(name="Bool_Exact", type='BOOLEAN')
+        mod2.operation = operacao
+        try:
+            mod2.solver = 'EXACT'
+            mod2.use_self = True
+            mod2.use_hole_tolerant = True
+        except AttributeError:
+            pass
+        mod2.object = ferramenta
+        bpy.context.view_layer.objects.active = base
+        bpy.ops.object.modifier_apply(modifier=mod2.name)
+        falhou = len(base.data.vertices) < 8 or base.dimensions.length < 5.0
+
+    if falhou:
         mesh_falho = base.data
         base.data = backup_mesh
         bpy.data.meshes.remove(mesh_falho)
@@ -226,32 +257,53 @@ def criar_furo(loc, rot, orientar_em_y=False, larg_custom=None):
 
 def criar_furo_parafuso_embutido_parede(loc_face_ext, eixo, dir_ext_para_int, esp_parede=ESP_PAREDE):
     """
-    Cria lista [furo_passante, bolso_cabeca] para parafuso M2.5 x 7 mm atravessar uma parede
-    de 6.0 mm com cabeça 100% embutida (rebaixo Ø 5.6 x 3.5 mm + passante Ø 2.9 mm nos 2.5 mm restantes).
+    Cria 1 ÚNICO sólido escalonado 100% manifold em BMesh (sem cilindros sobrepostos!)
+    para parafuso M2.5 x 7 mm atravessar parede de 6.0 mm com cabeça embutida
+    (bolso Ø 5.6 x 3.5 mm + haste passante Ø 2.9 mm). Compatível com solvers MANIFOLD e EXACT!
     """
-    rot_map = {'X': (0.0, math.pi / 2.0, 0.0), 'Y': (math.pi / 2.0, 0.0, 0.0), 'Z': (0.0, 0.0, 0.0)}
-    rot = rot_map[eixo]
     d = 1.0 if dir_ext_para_int > 0 else -1.0
+    r_cab = DIAM_CABECA_M25 / 2.0
+    r_pass = DIAM_PASSANTE_M25 / 2.0
+    n_seg = 32
 
-    def _deslocar(dist):
+    t0 = -0.6
+    t1 = PROF_EMBUTIDO_M25
+    t2 = esp_parede + 2.0
+
+    def _pt(t, u, v):
         x, y, z = loc_face_ext
-        if eixo == 'X': return (x + d * dist, y, z)
-        if eixo == 'Y': return (x, y + d * dist, z)
-        return (x, y, z + d * dist)
+        if eixo == 'X':
+            return (x + d * t, y + u, z + v)
+        if eixo == 'Y':
+            return (x + u, y + d * t, z + v)
+        return (x + u, y + v, z + d * t)
 
-    bpy.ops.mesh.primitive_cylinder_add(
-        vertices=32, radius=DIAM_PASSANTE_M25 / 2.0, depth=esp_parede + 4.0,
-        location=_deslocar(esp_parede / 2.0), rotation=rot
-    )
-    f_pass = bpy.context.active_object
+    bm = bmesh.new()
+    aneis = []
+    for t_val, rad in [(t0, r_cab), (t1, r_cab), (t1, r_pass), (t2, r_pass)]:
+        anel = []
+        for i in range(n_seg):
+            ang = 2.0 * math.pi * (i / float(n_seg))
+            anel.append(bm.verts.new(_pt(t_val, rad * math.cos(ang), rad * math.sin(ang))))
+        aneis.append(anel)
 
-    prof_b = PROF_EMBUTIDO_M25 + 0.6
-    bpy.ops.mesh.primitive_cylinder_add(
-        vertices=32, radius=DIAM_CABECA_M25 / 2.0, depth=prof_b,
-        location=_deslocar((PROF_EMBUTIDO_M25 / 2.0) - 0.3), rotation=rot
-    )
-    f_cab = bpy.context.active_object
-    return [f_pass, f_cab]
+    # Tampas das extremidades + paredes laterais + degrau anelar contínuo
+    bm.faces.new(aneis[0][::-1])
+    bm.faces.new(aneis[-1])
+    for k in range(len(aneis) - 1):
+        a0, a1 = aneis[k], aneis[k + 1]
+        for i in range(n_seg):
+            j = (i + 1) % n_seg
+            bm.faces.new([a0[i], a0[j], a1[j], a1[i]])
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mesh = bpy.data.meshes.new("Furo_Embutido_M25_Mesh")
+    bm.to_mesh(mesh)
+    bm.free()
+
+    obj = bpy.data.objects.new("Furo_Embutido_M25", mesh)
+    bpy.context.collection.objects.link(obj)
+    return [obj]
 
 
 def criar_furo_rosca_m25(loc_face_encosto, eixo, dir_para_dentro, prof=5.5):
@@ -409,8 +461,37 @@ def criar_peca_borboleta_plana(nome, x_pos, y_pos, z_base=0.0):
 # ==============================================================================
 # MALHA DE VENTILAÇÃO (MESH QUADRADO UNIFICADO)
 # ==============================================================================
+def _criar_grade_cubos_bmesh(nome, lista_loc_esc):
+    """Cria centenas de cubos disjuntos em um único BMesh (100x mais rápido que primitive_cube_add!)."""
+    if not lista_loc_esc:
+        return None
+    bm = bmesh.new()
+    for (lx, ly, lz), (sx, sy, sz) in lista_loc_esc:
+        hx, hy, hz = sx / 2.0, sy / 2.0, sz / 2.0
+        v0 = bm.verts.new((lx - hx, ly - hy, lz - hz))
+        v1 = bm.verts.new((lx + hx, ly - hy, lz - hz))
+        v2 = bm.verts.new((lx + hx, ly + hy, lz - hz))
+        v3 = bm.verts.new((lx - hx, ly + hy, lz - hz))
+        v4 = bm.verts.new((lx - hx, ly - hy, lz + hz))
+        v5 = bm.verts.new((lx + hx, ly - hy, lz + hz))
+        v6 = bm.verts.new((lx + hx, ly + hy, lz + hz))
+        v7 = bm.verts.new((lx - hx, ly + hy, lz + hz))
+        bm.faces.new([v0, v3, v2, v1])
+        bm.faces.new([v4, v5, v6, v7])
+        bm.faces.new([v0, v1, v5, v4])
+        bm.faces.new([v2, v3, v7, v6])
+        bm.faces.new([v0, v4, v7, v3])
+        bm.faces.new([v1, v2, v6, v5])
+    mesh = bpy.data.meshes.new(nome + "_Mesh")
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new(nome, mesh)
+    bpy.context.collection.objects.link(obj)
+    return obj
+
+
 def cortar_mesh_quadrado_parede(painel, plano, lim_1_min, lim_1_max, lim_2_min, lim_2_max, coord_fixa, esp_corte):
-    quad_objs = []
+    itens = []
     tam = TAM_FURO_MESH_PAREDE
     passo = PASSO_MESH_PAREDE
     c1 = lim_1_min
@@ -418,23 +499,20 @@ def cortar_mesh_quadrado_parede(painel, plano, lim_1_min, lim_1_max, lim_2_min, 
         c2 = lim_2_min
         while c2 <= lim_2_max:
             if plano == 'XZ':
-                loc, esc = (c1, coord_fixa, c2), (tam, esp_corte, tam)
+                itens.append(((c1, coord_fixa, c2), (tam, esp_corte, tam)))
             elif plano == 'YZ':
-                loc, esc = (coord_fixa, c1, c2), (esp_corte, tam, tam)
+                itens.append(((coord_fixa, c1, c2), (esp_corte, tam, tam)))
             else:
-                loc, esc = (c1, c2, coord_fixa), (tam, tam, esp_corte)
-            bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
-            q = bpy.context.active_object
-            q.scale = esc
-            quad_objs.append(q)
+                itens.append(((c1, c2, coord_fixa), (tam, tam, esp_corte)))
             c2 += passo
         c1 += passo
-    if quad_objs:
-        aplicar_booleana(painel, unir_objetos(quad_objs), 'DIFFERENCE')
+    ferramenta = _criar_grade_cubos_bmesh("Mesh_Parede_Temp", itens)
+    if ferramenta:
+        aplicar_booleana(painel, ferramenta, 'DIFFERENCE', rapido_manifold=True)
 
 
 def cortar_mesh_quadrado_total_fan(painel, x_centro, cy, z_painel_c, tem_radiador_esq=False):
-    quad_objs = []
+    itens = []
     tam = TAM_FURO_MESH_PAREDE    # 3.2 mm
     passo = PASSO_MESH_PAREDE      # 4.8 mm
     i_x_min = -9 if tem_radiador_esq else -10
@@ -442,8 +520,7 @@ def cortar_mesh_quadrado_total_fan(painel, x_centro, cy, z_painel_c, tem_radiado
         px = x_centro + (ix * passo)
         for iy in range(-11, 12):
             py = cy + (iy * passo)
-            bpy.ops.mesh.primitive_cube_add(size=1, location=(px, py, z_painel_c))
-            q = bpy.context.active_object
-            q.scale = (tam, tam, ESP_PAREDE * 3.0)
-            quad_objs.append(q)
-    aplicar_booleana(painel, unir_objetos(quad_objs), 'DIFFERENCE')
+            itens.append(((px, py, z_painel_c), (tam, tam, ESP_PAREDE * 3.0)))
+    ferramenta = _criar_grade_cubos_bmesh("Mesh_Fan_Temp", itens)
+    if ferramenta:
+        aplicar_booleana(painel, ferramenta, 'DIFFERENCE', rapido_manifold=True)
