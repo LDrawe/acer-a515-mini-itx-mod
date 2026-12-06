@@ -20,8 +20,8 @@ from config import (
     LARGURA_FONTE_X, ALTURA_FONTE_Z, COMP_FONTE_Y, ESP_PAREDE_FONTE, DIAM_CABO_FONTE,
     COMP_HASTE_ENROLADOR_Y, LARG_HASTE_ENROLADOR_X, ALT_HASTE_ENROLADOR_Z,
     ESP_ABA_ENROLADOR_Y, LARG_ABA_ENROLADOR_X, ALT_ABA_ENROLADOR_Z,
-    COMP_STEPDOWN_Y, LARG_STEPDOWN_X, ALT_STEPDOWN_Z,
-    Y_STEPDOWN, Z_STEPDOWN,
+    COMP_STEPDOWN_X, PROF_STEPDOWN_Y, ALT_STEPDOWN_Z,
+    X_STEPDOWN, Z_STEPDOWN, y_junta_frente,
     DIAM_FIO_FONTE, BOCA_FIO_FONTE,
     LARG_CORRIGIDA_JACK_X, COMP_CORRIGIDO_JACK_Z, COMP_CORPO_L_ABAIXO_Z,
     PROF_DC_JACK_Y, ALT_ABINHA_DC_Z, DIAM_PLUG_L_FONTE,
@@ -138,6 +138,30 @@ def criar_suportes_fans_e_exaustor(
                 pinos_mold.append(criar_pino((px_p, py_p, z_junta_base), rot_z, orientar_em_y=True))
                 furos_map[painel_b].append(criar_furo((px_p, py_p, z_junta_base), rot_z, orientar_em_y=True))
 
+        # Travas elásticas Snap-Fit (Opção B!) em -X e +X: clicam sobre a borda de 25 mm da fan
+        # e travam as 2 ventoinhas inferiores mesmo se virar o gabinete de ponta-cabeça!
+        esp_haste_snap = 2.2
+        larg_haste_y   = 16.0
+        salto_garra    = 2.2
+        z_topo_fan_int = z_junta_base + ESP_FAN_120 + 0.35   # 45.35 mm (logo acima da borda de 25 mm da fan!)
+        z_topo_garra   = z_topo_fan_int + 3.0                # 48.35 mm (chanfro de entrada 45° p/ clicar fácil)
+        for sx in [-1.0, 1.0]:
+            x_face_int = X_CENTRO_FANS + sx * (VAO_ENCAIXE_FAN / 2.0)
+            x_face_ext = x_face_int + sx * esp_haste_snap
+            x_ponta_g  = x_face_int - sx * salto_garra
+            pts_snap_xz = [
+                (x_face_ext, z_junta_base + alt_colar_base - 1.5),
+                (x_face_int, z_junta_base + alt_colar_base - 1.5),
+                (x_face_int, z_topo_fan_int),
+                (x_ponta_g,  z_topo_fan_int),
+                (x_ponta_g,  z_topo_fan_int + 0.9),
+                (x_face_int, z_topo_garra),
+                (x_face_ext, z_topo_garra),
+            ]
+            if sx < 0:
+                pts_snap_xz.reverse()
+            pinos_mold.append(extrudar_perfil_2d_xz("Trava_SnapFit_Fan", pts_snap_xz, cy_fan, larg_haste_y))
+
         aplicar_booleana(mold_b, unir_objetos(pinos_mold), 'UNION')
         suportes_fan.append(mold_b)
 
@@ -210,6 +234,86 @@ def criar_suportes_fans_e_exaustor(
     aplicar_booleana(topo_frontal, unir_objetos(frestas_rad_topo), 'DIFFERENCE')
 
     return suportes_fan
+
+
+# ==============================================================================
+# 2B. SUPORTES REMOVÍVEIS NO TOPO PARA 2 CONTROLES DE XBOX (20A e 20B)
+#     - Encaixam nas bordas sólidas laterais do topo (X = ±60 mm, fora dos meshes!)
+#     - Elevam os controles 14 mm acima do topo mantendo passagem lateral de ar
+#     - Ficam 100% livres do módulo USB/Power (frente) e do Switch (trás)!
+# ==============================================================================
+def criar_suportes_controles_xbox_topo(topo_frontal, topo_traseiro, furos_map):
+    z_topo_ext = z_junta_topo + ESP_PAREDE  # 230.0 mm
+    suportes = []
+
+    for nome_sup, painel_topo, cy_ctrl in [
+        ("20A_Suporte_Controle_Xbox_Frente", topo_frontal,  -58.0),
+        ("20B_Suporte_Controle_Xbox_Tras",   topo_traseiro,  58.0),
+    ]:
+        # Perfil 2D em XZ formando ponte elevada (14 mm livres sobre o mesh e grelha do radiador!)
+        # Pés posicionados em X = ±63.25 mm (fora da grelha do radiador em -59 mm e do chanfro em ±68 mm!)
+        pts_ponte_xz = [
+            (-66.5, z_topo_ext),
+            (-60.0, z_topo_ext),
+            (-60.0, z_topo_ext + 14.0),
+            (-26.0, z_topo_ext + 14.0),
+            (-20.0, z_topo_ext + 18.0),
+            ( 20.0, z_topo_ext + 18.0),
+            ( 26.0, z_topo_ext + 14.0),
+            ( 60.0, z_topo_ext + 14.0),
+            ( 60.0, z_topo_ext),
+            ( 66.5, z_topo_ext),
+            ( 66.5, z_topo_ext + 32.0),
+            ( 60.5, z_topo_ext + 32.0),
+            ( 54.0, z_topo_ext + 22.0),
+            ( 34.0, z_topo_ext + 22.0),
+            ( 24.0, z_topo_ext + 27.0),
+            (-24.0, z_topo_ext + 27.0),
+            (-34.0, z_topo_ext + 22.0),
+            (-54.0, z_topo_ext + 22.0),
+            (-60.5, z_topo_ext + 32.0),
+            (-66.5, z_topo_ext + 32.0),
+        ]
+        # Dois arcos paralelos (frontal em cy - 18 e traseiro mais alto em cy + 20) unidos por 2 travessas laterais!
+        arco_frente = extrudar_perfil_2d_xz("Xbox_Arco_F", pts_ponte_xz, cy_ctrl - 18.0, 7.0)
+
+        # Arco traseiro 8 mm mais alto nas pontas p/ apoiar os gatilhos (LT/RT) e manter inclinação confortável!
+        pts_tras_xz = [
+            (px, pz + (8.0 if pz > z_topo_ext + 20.0 else 0.0)) for px, pz in pts_ponte_xz
+        ]
+        arco_tras = extrudar_perfil_2d_xz("Xbox_Arco_T", pts_tras_xz, cy_ctrl + 20.0, 7.0)
+
+        partes = [arco_frente, arco_tras]
+
+        # Duas bases longitudinais nos trilhos sólidos (X = ±63.25 mm) ligando frente e trás + pinos removíveis!
+        for sx in [-1.0, 1.0]:
+            x_tr = sx * 63.25
+            bpy.ops.mesh.primitive_cube_add(size=1, location=(x_tr, cy_ctrl + 1.0, z_topo_ext + 3.0))
+            tr = bpy.context.active_object
+            tr.scale = (6.5, 46.0, 6.0)
+            bpy.ops.object.transform_apply(scale=True)
+            partes.append(tr)
+
+            # 2 pinos discretos por suporte (em X = ±63.25, Y = cy_ctrl + 1.0) p/ encaixar firme e remover quando quiser!
+            partes.append(criar_pino((x_tr, cy_ctrl + 1.0, z_topo_ext), rot_z, orientar_em_y=True, larg_custom=7.0))
+            furos_map[painel_topo].append(
+                criar_furo((x_tr, cy_ctrl + 1.0, z_topo_ext), rot_z, orientar_em_y=True, larg_custom=7.0)
+            )
+
+        # Aba frontal discreta de retenção (impede o controle de escorregar p/ frente!)
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(0.0, cy_ctrl - 22.5, z_topo_ext + 26.5))
+        aba_f = bpy.context.active_object
+        aba_f.scale = (44.0, 3.2, 8.0)
+        bpy.ops.object.transform_apply(scale=True)
+        partes.append(aba_f)
+
+        sup_final = partes[0]
+        sup_final.name = nome_sup
+        for p in partes[1:]:
+            aplicar_booleana(sup_final, p, 'UNION')
+        suportes.append(sup_final)
+
+    return suportes
 
 
 # ==============================================================================
@@ -339,73 +443,83 @@ def criar_abracadeiras_fonte_parafusadas(lat_dir_inf_t, furos_map, incluir_enrol
 # ==============================================================================
 def criar_suporte_stepdown_parafusado(
     nome="18_Suporte_StepDown_DC",
-    x_encosto_dir=x_junta_dir, y_centro=Y_STEPDOWN, z_centro=Z_STEPDOWN,
-    lat_dir_sup_f=None, furos_map=None
+    y_encosto_frente=y_junta_frente, x_centro=X_STEPDOWN, z_centro=Z_STEPDOWN,
+    frontal_sup=None, furos_map=None
 ):
     """
-    Suporte/berço aberto p/ o Step-Down DC-DC (51.0 x 20.0 x 26.2 mm com visor),
-    pressionando o visor contra a janelinha da parede 06C e fixado com 2x M2.5 x 7 mm.
-    Possui saídas amplas nas duas pontas para os fios IN (19V) e OUT (12V) + ventilação traseira.
+    Suporte/berço aberto p/ o Step-Down DC-DC HW-035 V3.0.0 (51.0 x 20.0 x 26.2 mm),
+    montado horizontalmente na face interna de 03B_Frontal_Superior (visor voltado p/ frente!)
+    e fixado com 2x M2.5 x 7 mm. Aberturas amplas nas duas pontas (-X/+X) para os bornes azuis
+    de parafuso IN/OUT, janela traseira de ventilação (+Y) e fenda inferior p/ os trimpots!
     """
     esp_par = 3.2
-    comp_ext_y = COMP_STEPDOWN_Y + 2.0 * esp_par    # 58.0 mm
-    larg_ext_x = LARG_STEPDOWN_X + esp_par          # 23.6 mm
-    alt_ext_z  = ALT_STEPDOWN_Z + 2.0 * esp_par     # 33.2 mm
+    prof_reb_frontal = 2.5                                    # Parte embutida no rebaixo de 03B
+    prof_livre_y     = PROF_STEPDOWN_Y - prof_reb_frontal     # 17.9 mm atrás de y_junta_frente
+    comp_ext_x       = COMP_STEPDOWN_X + 2.0 * esp_par        # 58.0 mm
+    prof_ext_y       = prof_livre_y + esp_par                 # 21.1 mm
+    alt_ext_z        = ALT_STEPDOWN_Z + 2.0 * esp_par         # 33.2 mm
 
-    x_c_bloco = x_encosto_dir - (larg_ext_x / 2.0)
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(x_c_bloco, y_centro, z_centro))
+    y_c_bloco = y_encosto_frente + (prof_ext_y / 2.0)
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(x_centro, y_c_bloco, z_centro))
     sup = bpy.context.active_object
     sup.name = nome
-    sup.scale = (larg_ext_x, comp_ext_y, alt_ext_z)
+    sup.scale = (comp_ext_x, prof_ext_y, alt_ext_z)
     bpy.ops.object.transform_apply(scale=True)
 
-    # 2 orelhas laterais (10 mm de largura em Y, 10 mm de espessura em X contra 06C) p/ 2x M2.5 x 7 mm
-    larg_orelha_y = 10.0
+    # 2 orelhas laterais (9 mm em X, 9 mm em Y contra 03B) p/ 2x M2.5 x 7 mm em X = ±33.5 mm
+    larg_orelha_x = 9.0
     alt_orelha_z  = 12.0
-    prof_orelha_x = 10.0
-    dy_parafuso   = (comp_ext_y / 2.0) + (larg_orelha_y / 2.0)  # 34.0 mm do centro!
+    prof_orelha_y = 9.0
+    dx_parafuso   = (comp_ext_x / 2.0) + (larg_orelha_x / 2.0)  # 33.5 mm do centro!
 
-    for sinal_y in [-1.0, 1.0]:
-        y_or = y_centro + sinal_y * (dy_parafuso - 0.5)
+    for sinal_x in [-1.0, 1.0]:
+        x_or = x_centro + sinal_x * (dx_parafuso - 0.5)
         bpy.ops.mesh.primitive_cube_add(
-            size=1, location=(x_encosto_dir - (prof_orelha_x / 2.0), y_or, z_centro)
+            size=1, location=(x_or, y_encosto_frente + (prof_orelha_y / 2.0), z_centro)
         )
         or_obj = bpy.context.active_object
-        or_obj.scale = (prof_orelha_x, larg_orelha_y + 1.0, alt_orelha_z)
+        or_obj.scale = (larg_orelha_x + 1.0, prof_orelha_y, alt_orelha_z)
         bpy.ops.object.transform_apply(scale=True)
         aplicar_booleana(sup, or_obj, 'UNION')
 
-    # 1. Cavidade interna do Step-Down (aberta em +X para encostar o visor na janelinha de 06C)
-    x_c_cav = x_encosto_dir - (LARG_STEPDOWN_X / 2.0) + 1.0
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(x_c_cav, y_centro, z_centro))
+    # 1. Cavidade interna do Step-Down (aberta em -Y para encostar o visor na janelinha de 03B)
+    y_c_cav = y_encosto_frente + (prof_livre_y / 2.0) - 1.0
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(x_centro, y_c_cav, z_centro))
     cav = bpy.context.active_object
-    cav.scale = (LARG_STEPDOWN_X + 2.0, COMP_STEPDOWN_Y, ALT_STEPDOWN_Z)
+    cav.scale = (COMP_STEPDOWN_X, prof_livre_y + 2.0, ALT_STEPDOWN_Z)
     aplicar_booleana(sup, cav, 'DIFFERENCE')
 
-    # 2. Aberturas laterais amplas nas duas pontas (Y_min e Y_max) p/ entrada/saída dos fios IN e OUT
+    # 2. Aberturas laterais amplas nas duas pontas (-X e +X) p/ acesso direto aos bornes azuis IN/OUT!
     bpy.ops.mesh.primitive_cube_add(
-        size=1, location=(x_encosto_dir - (LARG_STEPDOWN_X / 2.0) - 1.0, y_centro, z_centro)
+        size=1, location=(x_centro, y_encosto_frente + (prof_livre_y / 2.0) + 1.0, z_centro)
     )
     pass_fios = bpy.context.active_object
-    pass_fios.scale = (LARG_STEPDOWN_X - 4.0, comp_ext_y + 4.0, ALT_STEPDOWN_Z - 10.0)
+    pass_fios.scale = (comp_ext_x + 4.0, prof_livre_y - 3.5, ALT_STEPDOWN_Z - 8.0)
     aplicar_booleana(sup, pass_fios, 'DIFFERENCE')
 
-    # 3. Janela traseira de ventilação na face interna (-X) para dissipação térmica do Step-Down
+    # 3. Janela traseira de ventilação (+Y) + fenda inferior p/ chave de fenda nos 2 trimpots de latão!
     bpy.ops.mesh.primitive_cube_add(
-        size=1, location=(x_encosto_dir - larg_ext_x, y_centro, z_centro)
+        size=1, location=(x_centro, y_encosto_frente + prof_ext_y, z_centro)
     )
     vent_tras = bpy.context.active_object
-    vent_tras.scale = (esp_par * 3.0, COMP_STEPDOWN_Y - 12.0, ALT_STEPDOWN_Z - 9.0)
+    vent_tras.scale = (COMP_STEPDOWN_X - 10.0, esp_par * 3.0, ALT_STEPDOWN_Z - 8.0)
     aplicar_booleana(sup, vent_tras, 'DIFFERENCE')
 
-    # 4. Furos de rosca M2.5 (Ø 2.2 mm) nas 2 orelhas + furos escareados em 06C
-    for sinal_y in [-1.0, 1.0]:
-        py = y_centro + sinal_y * dy_parafuso
-        f_rosca = criar_furo_rosca_m25((x_encosto_dir, py, z_centro), 'X', -1.0, prof=6.0)
+    bpy.ops.mesh.primitive_cube_add(
+        size=1, location=(x_centro, y_encosto_frente + (prof_livre_y / 2.0) + 1.0, z_centro - (alt_ext_z / 2.0))
+    )
+    fenda_trim = bpy.context.active_object
+    fenda_trim.scale = (COMP_STEPDOWN_X - 14.0, 9.0, esp_par * 3.0)
+    aplicar_booleana(sup, fenda_trim, 'DIFFERENCE')
+
+    # 4. Furos de rosca M2.5 (Ø 2.2 mm) nas 2 orelhas + furos escareados embutidos em 03B
+    for sinal_x in [-1.0, 1.0]:
+        px = x_centro + sinal_x * dx_parafuso
+        f_rosca = criar_furo_rosca_m25((px, y_encosto_frente, z_centro), 'Y', +1.0, prof=6.0)
         aplicar_booleana(sup, f_rosca, 'DIFFERENCE')
-        if lat_dir_sup_f is not None and furos_map is not None:
-            furos_map[lat_dir_sup_f].extend(
-                criar_furo_parafuso_embutido_parede((x_encosto_dir + ESP_PAREDE, py, z_centro), 'X', -1.0)
+        if frontal_sup is not None and furos_map is not None:
+            furos_map[frontal_sup].extend(
+                criar_furo_parafuso_embutido_parede((px, y_encosto_frente - ESP_PAREDE, z_centro), 'Y', +1.0)
             )
 
     return sup

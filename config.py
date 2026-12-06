@@ -73,14 +73,31 @@ PROF_EMBUTIDO_M25 = 3.5         # Deixa 2.5 mm de parede -> sobra 4.5 mm de rosc
 DIAM_PASSANTE_M25 = 2.9         # Furo passante no restante da parede de 2.5 mm
 DIAM_ROSCA_M25    = 2.2         # Furo de rosca direta no PETG (imprime ~1.9 mm -> trava firme M2.5)
 
-# 7C. Módulo Step-Down DC-DC com Visor (na Parede Direita Superior Frontal 06C com Janelinha!)
-COMP_STEPDOWN_Y = 51.6          # 51.0 mm reais + 0.6 mm folga
-LARG_STEPDOWN_X = 20.4          # 20.0 mm reais (com visor) + 0.4 mm folga
-ALT_STEPDOWN_Z  = 26.8          # 26.2 mm reais + 0.6 mm folga
-Y_STEPDOWN      = -68.0         # Centralizado na parede direita 06C (perto do switch e da fan topo)
-Z_STEPDOWN      = 160.0         # Abaixo da plataforma 09C (194.6 mm) e acima do corte (122.0 mm)
-JANELA_VISOR_SD_Y = 36.0        # Janelinha em 06C p/ enxergar o visor LED e ajustar o potenciômetro
-JANELA_VISOR_SD_Z = 16.0
+# 7C. Módulo Step-Down DC-DC HW-035 V3.0.0 com Visor Duplo (na Frente 03B, no meio dos dois meshes!)
+COMP_STEPDOWN_X = 51.6          # 51.0 mm reais + 0.6 mm folga (eixo X, horizontal na frente)
+PROF_STEPDOWN_Y = 20.4          # 20.0 mm reais (com visor) + 0.4 mm folga (eixo Y p/ dentro)
+ALT_STEPDOWN_Z  = 26.8          # 26.2 mm reais + 0.6 mm folga (eixo Z)
+COMP_STEPDOWN_Y = COMP_STEPDOWN_X  # Alias mantido p/ compatibilidade com TESTE_08
+LARG_STEPDOWN_X = PROF_STEPDOWN_Y
+X_STEPDOWN      = 0.0           # Centralizado no painel frontal 03B
+Z_STEPDOWN      = 148.0         # Entre os dois meshes frontais, livre das borboletas (128.8) e da fan 09C (194.6)!
+JANELA_VISOR_SD_X = 36.0        # Mostra os dois visores de 7 segmentos (2481BS-2) escondendo os conectores brancos JST
+JANELA_VISOR_SD_Z = 20.5
+
+# 7D. Acabamento Estético: Nome, Estilo de Arte, Chanfros Externos e Badge Plana
+NOME_PROJETO        = "EMP Mk1" # Nome gravado na frente (03A) e na assinatura lateral
+ESTILO_ARTE_EXTERNA = "GTA6"    # Opções: "GTA6" (Vice City Sunset + VI + Palmeiras), "TOPOGRAFIA", "LISO"
+CHANFRO_BORDA_EXT   = 2.0       # Chanfro 45° de 2.0 mm em todas as 12 arestas externas do gabinete (sem quinas vivas!)
+PROF_GRAVACAO_EXT   = 0.6       # Profundidade de baixo-relevo (3 camadas de 0.2 mm, 100% sem suporte!)
+LARG_LINHA_TOPO     = 1.2       # Largura das linhas topográficas (3 passes do bico 0.4 mm)
+
+# Badge plana em 4 cores "Made by: Eduardo Portilho" + barrinha vermelha (Frente 03A, canto inferior direito!)
+BADGE_X_CENTRO      = 36.0      # Canto inferior direito visto de frente (+X em 03A, 6 mm livre da borda chanfrada!)
+BADGE_Z_CENTRO      = 32.0      # Entre a junta inferior (20 mm) e o mesh frontal inferior (44 mm)
+BADGE_LARG_X        = 56.0      # Comprimento horizontal da badge na frente
+BADGE_ALT_Z         = 16.0      # Altura vertical da badge
+BADGE_PROF_CAV      = 2.0       # Cavidade cega de 2.0 mm (deixa 4.0 mm sólidos atrás em 03A!)
+BADGE_FOLGA         = 0.15      # Folga press-fit p/ encaixe firme em PETG
 
 # Prendedor de Fio para cabo de 4.2 mm
 DIAM_FIO_FONTE = 4.8
@@ -94,19 +111,20 @@ PROF_DC_JACK_Y = 9.0            # Altura vertical do DC Jack apoiado no chão
 ALT_ABINHA_DC_Z = 2.3           # Espessura das abinhas laterais de trava do DC Jack
 DIAM_PLUG_L_FONTE = 11.5        # Diâmetro do plugue em "L" da fonte
 
-# 9. Botão Power no Topo (02A) + Interruptor Caça 12V 20A no Painel Frontal Superior (03B)
+# 9. Botão Power no Topo Frontal (02A) + Interruptor Caça 12V 20A no Topo Traseiro (02B)
 DIAM_FURO_POWER = 16.0          # Exatos 16.0 mm (encaixe firme)
 RAIO_BOTAO = DIAM_FURO_POWER / 2.0  # 8.00 mm
-X_BOTAO_POWER = -50.0           # Centralizado no espaço livre esquerdo do módulo superior (sem switch!)
+X_BOTAO_POWER = -50.0           # Centralizado no espaço livre esquerdo do módulo superior
 
-# Interruptor Caça 12V 20A (real: 28.0 mm comp x 15.7 mm larg x 20.0 mm alt) -> montado em 03B!
-DIAM_FURO_SWITCH_FAN = 12.3     # Rosca M12 padrão (12.0 mm + tolerância)
-LARG_REBAIXO_SWITCH_X = 16.4    # 15.7 mm reais + 0.7 mm folga PETG
-ALT_REBAIXO_SWITCH_Z  = 28.8    # 28.0 mm reais + 0.8 mm folga PETG
-PROF_CORPO_SWITCH_Y   = 20.0    # Altura/profundidade real do corpo preto do switch
-PAREDE_Z_SWITCH_FAN   = 1.8     # Parede de 1.8 mm na frente (03B) p/ a porca M12 dar rosca c/ folga
-X_SWITCH_FRONTAL      = 0.0     # Centralizado na frente superior (03B) — estilo painel de caça!
-Z_SWITCH_FRONTAL      = 178.0   # 100% abaixo da plataforma da fan 09C (194.6 mm) -> >140 mm livres atrás!
+# Interruptor Caça 12V 20A (real: 28.0 mm comp x 15.7 mm larg x 20.0 mm alt, rosca Ø 11.5 mm)
+# Montado em 02B_Topo_Traseiro (atrás da fan 09D, girado 90° c/ comprimento em X) mantendo a frente 03B 100% limpa!
+DIAM_FURO_SWITCH_FAN   = 11.9   # Furo passante justo p/ rosca real de 11.5 mm (imprime ~11.65 mm no PETG sem precisar enroscar)
+COMP_REBAIXO_SWITCH_X  = 28.8   # 28.0 mm reais + 0.8 mm folga PETG (eixo X)
+LARG_REBAIXO_SWITCH_Y  = 16.4   # 15.7 mm reais + 0.7 mm folga PETG (eixo Y — cabe nos 23.2 mm atrás da fan 09D!)
+PROF_CORPO_SWITCH_Z    = 20.0   # Altura/profundidade real do corpo preto do switch
+PAREDE_Z_SWITCH_FAN    = 1.8    # Parede de 1.8 mm no topo (02B) p/ a porca dar aperto firme
+X_SWITCH_TOPO_TRAS     = 0.0    # Centralizado no topo traseiro (02B)
+Y_SWITCH_TOPO_TRAS     = 134.5  # Centralizado na faixa livre de 23.2 mm atrás da fan 09D (Y=122.8..146.0)
 
 # 10. Standoffs Fêmea da Placa-Mãe (4 pontos calibrados pela foto c/ régua: P1, P2, P5, P6 — sem P3 e sem P4)
 DIAM_BASE_STANDOFF = 5.5
@@ -126,47 +144,45 @@ PROF_RASGO_PCB = 3.2
 MOSTRAR_MODELOS_REFERENCIA = True
 
 # 11. Conectores Traseiros da Placa-Mãe (RJ45 -> USB-C -> HDMI -> USB 3.0 -> SD Card)
+# IMPORTANTE: Os centros (c_rj45..c_sd) são ÂNCORAS FIXAS calibradas na placa real!
+# As folgas de PETG (+0.8 a +1.0 mm) expandem cada recorte simetricamente ao redor do centro real.
 COMP_CARCACA_RJ45 = 16.0
 ALT_CARCACA_RJ45_PLACA = 4.0
-COMP_FURO_CABO_RJ45 = 12.0
+COMP_FURO_CABO_RJ45 = 12.8      # +0.8 mm folga PETG (era 12.0 mm -> batia nas bordas!)
 BORDA_LAT_CARCACA_RJ45 = 2.0
 BORDA_BASE_CARCACA_RJ45 = 1.25
-ALT_BASE_FURO_RJ45 = 6.8
-ALT_CLIP_FURO_RJ45 = 3.0
-COMP_CLIP_FURO_RJ45 = 6.5
+ALT_BASE_FURO_RJ45 = 7.4        # +0.6 mm folga PETG (era 6.8 mm)
+ALT_CLIP_FURO_RJ45 = 3.4        # +0.4 mm folga PETG (era 3.0 mm)
+COMP_CLIP_FURO_RJ45 = 7.2       # +0.7 mm folga PETG (era 6.5 mm)
 PROF_CASINHA_RJ45_Y = 7.0
 
 DIST_CARCACA_RJ45_USBC = 3.0
-ALT_USBC = 9.0
-LARG_USBC = 3.4
+ALT_USBC = 9.8                  # +0.8 mm folga PETG (era 9.0 mm -> imprimia ~8.6 mm, menor que a carcaça!)
+LARG_USBC = 4.2                 # +0.8 mm folga PETG (era 3.4 mm -> imprimia ~3.0 mm, travava no USB-C!)
 
 DIST_USBC_HDMI = 5.6
-ALT_HDMI = 14.2
-LARG_TOTAL_HDMI = 5.5
-ACIMA_PCB_HDMI = 3.2
-AFUNDADO_PCB_HDMI = LARG_TOTAL_HDMI - ACIMA_PCB_HDMI  # 2.3 mm
+ALT_HDMI = 15.2                 # +1.0 mm folga PETG (era 14.2 mm -> bordas do HDMI batiam no material!)
+ACIMA_PCB_HDMI = 3.6            # +0.4 mm folga PETG acima do PCB (era 3.2 mm)
+AFUNDADO_PCB_HDMI = 2.7         # +0.4 mm folga PETG abaixo do PCB (era 2.3 mm)
+LARG_TOTAL_HDMI = ACIMA_PCB_HDMI + AFUNDADO_PCB_HDMI    # 6.3 mm
 
 DIST_HDMI_USB3 = 6.0
-ALT_USB3 = 13.2
-LARG_TOTAL_USB3 = 6.0
-ACIMA_PCB_USB3 = 3.5
-AFUNDADO_PCB_USB3 = LARG_TOTAL_USB3 - ACIMA_PCB_USB3  # 2.5 mm
+ALT_USB3 = 14.2                 # +1.0 mm folga PETG (era 13.2 mm -> bordas do USB 3.0 batiam!)
+ACIMA_PCB_USB3 = 3.9            # +0.4 mm folga PETG acima do PCB (era 3.5 mm)
+AFUNDADO_PCB_USB3 = 2.9         # +0.4 mm folga PETG abaixo do PCB (era 2.5 mm)
+LARG_TOTAL_USB3 = ACIMA_PCB_USB3 + AFUNDADO_PCB_USB3    # 6.8 mm
 
 DIST_USB3_SD = 4.0
 ALT_SD_NOMINAL = 27.4
-ALT_SD = 28.2             # +0.8 mm de folga no comprimento do leitor SD Card
-LARG_SD = 3.6             # +0.6 mm de folga na largura do leitor SD Card
+ALT_SD = 28.4                   # +1.0 mm folga no comprimento do leitor SD Card
+LARG_SD = 3.8                   # +0.8 mm folga na largura do leitor SD Card
 
-pos_borda_sup_buraco_rj45 = 0.0
-c_rj45 = pos_borda_sup_buraco_rj45 + (COMP_FURO_CABO_RJ45 / 2.0)                        # 6.00 mm
-pos_borda_usbc = COMP_FURO_CABO_RJ45 + BORDA_LAT_CARCACA_RJ45 + DIST_CARCACA_RJ45_USBC  # 17.00 mm
-c_usbc = pos_borda_usbc + (ALT_USBC / 2.0)                                              # 21.50 mm
-pos_borda_hdmi = pos_borda_usbc + ALT_USBC + DIST_USBC_HDMI                             # 31.60 mm
-c_hdmi = pos_borda_hdmi + (ALT_HDMI / 2.0)                                              # 38.70 mm
-pos_borda_usb3 = pos_borda_hdmi + ALT_HDMI + DIST_HDMI_USB3                             # 51.80 mm
-c_usb3 = pos_borda_usb3 + (ALT_USB3 / 2.0)                                              # 58.40 mm
-pos_borda_sd = pos_borda_usb3 + ALT_USB3 + DIST_USB3_SD                                 # 69.00 mm
-c_sd = pos_borda_sd + (ALT_SD_NOMINAL / 2.0)                                            # 82.70 mm (centro preservado!)
+# Centros nominais FIXOS (preservam exatamente o passo real da placa-mãe LA-E892P!)
+c_rj45 = 6.00
+c_usbc = 21.50
+c_hdmi = 38.70
+c_usb3 = 58.40
+c_sd   = 82.70
 
 # 12. Plaquinha USB 2.0 + P2 em formato de "L" + LEDs Indicadores
 LARG_USB2, ALT_USB2 = 13.2, 6.2
@@ -188,12 +204,30 @@ COMP_BERCO_ANTES_DESC  = 60.6
 LARG_CAUDA_L_USB_Y     = 30.5
 DEGRAU_DESCIDA_L_USB_Y = 13.5
 LARG_CORPO_USB_Y       = 17.0
+RAIO_FILLET_L_USB      = 6.0    # Arredondamento interno do canto em "L" da plaquinha (~ponta de dedo mindinho)
 
-LARG_PECA_LED_X  = 11.5
-PROF_PECA_LED_Y  = 7.0
-LARG_JANELA_LED  = 3.0        # Comprimento em Y (alinhado na parte de baixo -Y dos USBs)
-ALT_JANELA_LED   = 1.5        # Largura em X
-DIST_JANELAS_LED = 2.7
+# Relevo real da borda do PCB da plaquinha USB/P2 (validado no print 3D pelo usuário):
+# - Da cabeça dos USBs ao PCB à esquerda do USB1 e à direita do USB2 (lado LEDs): 1.5 mm
+# - Vão reto APENAS entre USB1 e USB2 (medido da cabeça dos USBs): 3.5 mm
+# - Ilha do P2 (15.0 mm centrada na cabeça do P2): +1.2 mm acima do nível do PCB dos USBs
+# - Entalhe à esquerda da ilha do P2 (1.5 mm larg): desce 2.5 mm da ilha e sobe 1.0 mm p/ a cauda esquerda!
+VAO_PCB_LATERAL_USB_Z  = 1.5    # Distância da cabeça dos USBs ao PCB (esq. do USB1 e dir. do USB2)
+VAO_PCB_ENTRE_USBS_Z   = 3.5    # Distância da cabeça dos USBs ao vão reto ENTRE USB1 e USB2
+LARG_ENTALHE_P2_X      = 1.5    # Largura do entalhe logo à esquerda da ilha do P2
+ALT_PAREDE_DIR_ENT_Z   = 2.5    # Altura da parede direita do entalhe (até o topo da ilha do P2)
+ALT_PAREDE_ESQ_ENT_Z   = 1.0    # Altura da parede esquerda do entalhe (até o topo da cauda)
+LARG_ILHA_P2_X         = 15.0   # Largura da ilha elevada do PCB (CENTRADA exatamente na cabeça do P2!)
+ALT_ILHA_P2_Z          = 1.2    # Elevação (+1.2 mm) da ilha do P2 acima do nível PCB dos USBs
+
+# Peça plástica dos 2 LEDs indicadores (medida no desenho: 2.7 + 1.5 + 4.0 + 1.5 + 2.7 = 12.4 mm; alt 7 mm ombro / 11.5 mm total)
+DIST_BORDA_USB2_FIM_PCB = 13.0  # Âncora fixa da borda direita do USB2 (não desloca USBs/P2!)
+LARG_PECA_LED_X  = 12.4         # Largura real total da peça plástica dos LEDs (incluindo abas de 2.7 mm)
+PROF_PECA_LED_Y  = 7.0          # Altura do ombro da base plástica em U
+ALT_TOTAL_LED_Z  = 11.5         # Altura total da base até a ponta dos pinos de LED (sobe 4.5 mm acima do ombro)
+LARG_JANELA_LED  = 3.5          # 3.0 mm reais + 0.5 mm folga PETG p/ compensar cantos arredondados do bico 0.4 mm
+ALT_JANELA_LED   = 2.0          # 1.5 mm reais + 0.5 mm folga PETG p/ compensar cantos arredondados
+DIST_REAL_LEDS   = 4.0          # Vão real entre os dois pinos de LED (medido no desenho!)
+PITCH_LEDS_X     = 5.5          # Distância exata centro-a-centro entre os dois LEDs (1.5 + 4.0 = 5.5 mm)
 PROF_REBAIXO_LED = 4.2
 
 ESP_PILAR_ESQ_USB = 7.0         # Pilar robusto p/ rosca vertical M2.5 x 7 mm (sem pino frágil!)

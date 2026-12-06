@@ -8,9 +8,10 @@ from config import (
     LARGURA_X, ESP_PAREDE, Y_CORTE_UNICO,
     Y_PINOS_ALINHADOS_FRENTE, Y_PINOS_ALINHADOS_TRAS,
     LARGURA_FONTE_X, ALTURA_FONTE_Z, PROF_REBAIXO_TRASEIRO_FONTE, Z_ELEVACAO_FONTE,
-    DIAM_FURO_SWITCH_FAN, LARG_REBAIXO_SWITCH_X, ALT_REBAIXO_SWITCH_Z,
-    PAREDE_Z_SWITCH_FAN, X_SWITCH_FRONTAL, Z_SWITCH_FRONTAL,
-    Y_STEPDOWN, Z_STEPDOWN, JANELA_VISOR_SD_Y, JANELA_VISOR_SD_Z,
+    DIAM_FURO_SWITCH_FAN, COMP_REBAIXO_SWITCH_X, LARG_REBAIXO_SWITCH_Y,
+    PAREDE_Z_SWITCH_FAN, X_SWITCH_TOPO_TRAS, Y_SWITCH_TOPO_TRAS,
+    X_STEPDOWN, Z_STEPDOWN, JANELA_VISOR_SD_X, JANELA_VISOR_SD_Z,
+    COMP_STEPDOWN_X, ALT_STEPDOWN_Z,
     z_junta_base, z_junta_topo, z_corte_horiz,
     alt_inf, z_inf_c, alt_sup, z_sup_c,
     y_junta_frente, y_junta_tras,
@@ -67,7 +68,32 @@ def criar_paineis_estruturais():
     topo_traseiro.scale = (LARGURA_X, comp_tb_tras, ESP_PAREDE)
     bpy.ops.object.transform_apply(scale=True)
 
-    # Frontal (03A e 03B) — agora 03A tem mesh completo (sem suporte DC na parede frontal)
+    # Recorte do Interruptor Caça 12V 20A (28.0 x 15.7 x 20.0 mm) no topo traseiro 02B (girado 90° em X!)
+    bpy.ops.mesh.primitive_cylinder_add(
+        vertices=40, radius=DIAM_FURO_SWITCH_FAN / 2.0, depth=ESP_PAREDE * 3.0,
+        location=(X_SWITCH_TOPO_TRAS, Y_SWITCH_TOPO_TRAS, z_topo_c)
+    )
+    aplicar_booleana(topo_traseiro, bpy.context.active_object, 'DIFFERENCE')
+
+    # Chaveta anti-rotação na lateral +X do furo (capa vermelha abre de lado ao longo de X, sem sair p/ fora da tampa)
+    bpy.ops.mesh.primitive_cube_add(
+        size=1, location=(X_SWITCH_TOPO_TRAS + (DIAM_FURO_SWITCH_FAN / 2.0), Y_SWITCH_TOPO_TRAS, z_topo_c)
+    )
+    chaveta_sw = bpy.context.active_object
+    chaveta_sw.scale = (2.6, 3.0, ESP_PAREDE * 3.0)
+    aplicar_booleana(topo_traseiro, chaveta_sw, 'DIFFERENCE')
+
+    # Rebaixo interno (28.8 x 16.4 mm) deixando parede superior de 1.8 mm p/ a porca dar aperto firme
+    prof_reb_sw = ESP_PAREDE - PAREDE_Z_SWITCH_FAN  # 4.2 mm
+    z_c_reb_sw = z_junta_topo + (prof_reb_sw / 2.0) - 0.2
+    bpy.ops.mesh.primitive_cube_add(
+        size=1, location=(X_SWITCH_TOPO_TRAS, Y_SWITCH_TOPO_TRAS, z_c_reb_sw)
+    )
+    reb_sw = bpy.context.active_object
+    reb_sw.scale = (COMP_REBAIXO_SWITCH_X, LARG_REBAIXO_SWITCH_Y, prof_reb_sw + 0.4)
+    aplicar_booleana(topo_traseiro, reb_sw, 'DIFFERENCE')
+
+    # Frontal (03A e 03B) — 100% preenchidos com mesh quadrado limpo!
     bpy.ops.mesh.primitive_cube_add(size=1, location=(0, y_f_c, z_inf_c))
     frontal_inf = bpy.context.active_object
     frontal_inf.name = "03A_Frontal_Inferior"
@@ -80,57 +106,35 @@ def criar_paineis_estruturais():
     frontal_sup.scale = (LARGURA_X, ESP_PAREDE, alt_sup)
     bpy.ops.object.transform_apply(scale=True)
 
+    # Mesh frontal proporcionado (~escala de fan de 140 mm) dividido em duas zonas enquadrando o Step-Down no meio!
+    # Deixa faixas lisas na parte inferior (03A) e superior/moldura (03B) para as linhas topográficas!
     cortar_mesh_quadrado_parede(
         frontal_inf, 'XZ',
-        -LARGURA_X / 2.0 + 16.0, LARGURA_X / 2.0 - 16.0,
-        z_junta_base + 16.0, z_corte_horiz - 12.0,
-        y_f_c, ESP_PAREDE * 3.0
-    )
-    # Em 03B_Frontal_Superior: mesh ao redor da moldura sólida do Interruptor Caça (X=[-14..+14], Z=[158..198])
-    cortar_mesh_quadrado_parede(
-        frontal_sup, 'XZ',
-        -LARGURA_X / 2.0 + 16.0, -17.0,
-        z_corte_horiz + 12.0, z_junta_topo - 16.0,
+        -52.0, 52.0,
+        z_junta_base + 24.0, z_corte_horiz - 12.0,
         y_f_c, ESP_PAREDE * 3.0
     )
     cortar_mesh_quadrado_parede(
         frontal_sup, 'XZ',
-        17.0, LARGURA_X / 2.0 - 16.0,
-        z_corte_horiz + 12.0, z_junta_topo - 16.0,
-        y_f_c, ESP_PAREDE * 3.0
-    )
-    cortar_mesh_quadrado_parede(
-        frontal_sup, 'XZ',
-        -12.2, 12.2,
-        z_corte_horiz + 12.0, Z_SWITCH_FRONTAL - 21.0,
+        -52.0, 52.0,
+        Z_STEPDOWN + 24.0, z_junta_topo - 18.0,
         y_f_c, ESP_PAREDE * 3.0
     )
 
-    # Recorte do Interruptor Caça 12V 20A (28.0 x 15.7 x 20.0 mm) no painel frontal 03B (parede 1.8 mm!)
-    bpy.ops.mesh.primitive_cylinder_add(
-        vertices=40, radius=DIAM_FURO_SWITCH_FAN / 2.0, depth=ESP_PAREDE * 3.0,
-        location=(X_SWITCH_FRONTAL, y_f_c, Z_SWITCH_FRONTAL),
-        rotation=(math.pi / 2.0, 0.0, 0.0)
-    )
-    aplicar_booleana(frontal_sup, bpy.context.active_object, 'DIFFERENCE')
+    # Janelinha frontal (36.0 x 20.5 mm) + rebaixo interno (2.5 mm) p/ o Step-Down HW-035 V3.0.0 em 03B!
+    # Esconde os conectores brancos JST atrás da moldura preta e mostra os dois visores de 7 segmentos limpos!
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(X_STEPDOWN, y_f_c, Z_STEPDOWN))
+    jan_sd = bpy.context.active_object
+    jan_sd.scale = (JANELA_VISOR_SD_X, ESP_PAREDE * 3.0, JANELA_VISOR_SD_Z)
+    aplicar_booleana(frontal_sup, jan_sd, 'DIFFERENCE')
 
-    # Chaveta anti-rotação na borda superior do furo (capa vermelha abre para cima!)
+    prof_reb_sd = 2.5
     bpy.ops.mesh.primitive_cube_add(
-        size=1, location=(X_SWITCH_FRONTAL, y_f_c, Z_SWITCH_FRONTAL + (DIAM_FURO_SWITCH_FAN / 2.0))
+        size=1, location=(X_STEPDOWN, y_junta_frente - (prof_reb_sd / 2.0) + 0.25, Z_STEPDOWN)
     )
-    chaveta_sw = bpy.context.active_object
-    chaveta_sw.scale = (3.2, ESP_PAREDE * 3.0, 2.6)
-    aplicar_booleana(frontal_sup, chaveta_sw, 'DIFFERENCE')
-
-    # Rebaixo interno (16.4 x 28.8 mm) deixando parede frontal de 1.8 mm p/ a porca M12 dar rosca firme!
-    prof_reb_sw = ESP_PAREDE - PAREDE_Z_SWITCH_FAN  # 4.2 mm
-    y_c_reb_sw = y_junta_frente - (prof_reb_sw / 2.0) + 0.2
-    bpy.ops.mesh.primitive_cube_add(
-        size=1, location=(X_SWITCH_FRONTAL, y_c_reb_sw, Z_SWITCH_FRONTAL)
-    )
-    reb_sw = bpy.context.active_object
-    reb_sw.scale = (LARG_REBAIXO_SWITCH_X, prof_reb_sw + 0.4, ALT_REBAIXO_SWITCH_Z)
-    aplicar_booleana(frontal_sup, reb_sw, 'DIFFERENCE')
+    reb_sd = bpy.context.active_object
+    reb_sd.scale = (COMP_STEPDOWN_X + 0.2, prof_reb_sd + 0.5, ALT_STEPDOWN_Z + 0.2)
+    aplicar_booleana(frontal_sup, reb_sd, 'DIFFERENCE')
 
     # Traseiro (04A e 04B)
     bpy.ops.mesh.primitive_cube_add(size=1, location=(0, y_tras_c, z_inf_c))
@@ -157,20 +161,11 @@ def criar_paineis_estruturais():
     lat_dir_sup_f = _criar_quadrante_lateral("06C_Lat_Dir_Sup_Frontal",  x_dir_c, y_c_lat_frente, comp_lat_frente, z_sup_c, alt_sup)
     lat_dir_sup_t = _criar_quadrante_lateral("06D_Lat_Dir_Sup_Traseira", x_dir_c, y_c_lat_tras,   comp_lat_tras,   z_sup_c, alt_sup)
 
-    # Em 06C_Lat_Dir_Sup_Frontal: mesh deixando moldura limpa ao redor do Step-Down (Y=[-108..-28], Z=[144..176])
+    # Em 06C_Lat_Dir_Sup_Frontal: agora 100% mesh contínuo limpo (Step-Down foi movido para a frente 03B!)
     cortar_mesh_quadrado_parede(
-        lat_dir_sup_f, 'YZ', -122.0, -14.0,
-        z_corte_horiz + 14.0, Z_STEPDOWN - 20.0, x_dir_c, ESP_PAREDE * 3.0
+        lat_dir_sup_f, 'YZ', -126.0, -14.0,
+        z_corte_horiz + 14.0, z_junta_topo - 18.0, x_dir_c, ESP_PAREDE * 3.0
     )
-    cortar_mesh_quadrado_parede(
-        lat_dir_sup_f, 'YZ', -122.0, -14.0,
-        Z_STEPDOWN + 20.0, z_junta_topo - 18.0, x_dir_c, ESP_PAREDE * 3.0
-    )
-    # Janelinha retangular (36.0 x 16.0 mm) em 06C para enxergar o visor do Step-Down de fora!
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(x_dir_c, Y_STEPDOWN, Z_STEPDOWN))
-    jan_sd = bpy.context.active_object
-    jan_sd.scale = (ESP_PAREDE * 3.0, JANELA_VISOR_SD_Y, JANELA_VISOR_SD_Z)
-    aplicar_booleana(lat_dir_sup_f, jan_sd, 'DIFFERENCE')
 
     cortar_mesh_quadrado_parede(
         lat_dir_sup_t, 'YZ', 14.0, 128.0,
@@ -395,6 +390,6 @@ def aplicar_espigas_e_cavidades_borboleta(paineis_dict, paineis_lista, pinos_map
     # 3. Aplicar todas as Uniões (Pinos) e Diferenças (Furos + Cavidades Borboleta)
     for obj in paineis_lista:
         if pinos_map[obj]:
-            aplicar_booleana(obj, unir_objetos(pinos_map[obj]), 'UNION')
+            aplicar_booleana(obj, unir_objetos(pinos_map[obj]), 'UNION', rapido_manifold=True)
         if furos_map[obj]:
-            aplicar_booleana(obj, unir_objetos(furos_map[obj]), 'DIFFERENCE')
+            aplicar_booleana(obj, unir_objetos(furos_map[obj]), 'DIFFERENCE', rapido_manifold=True)
