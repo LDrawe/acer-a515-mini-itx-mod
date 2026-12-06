@@ -32,6 +32,9 @@ importlib.reload(config)
 import utils
 importlib.reload(utils)
 
+import decoracao
+importlib.reload(decoracao)
+
 import io_modular
 importlib.reload(io_modular)
 
@@ -63,7 +66,7 @@ def construir_gabinete_completo():
         modulos_internos.criar_todos_pezinhos(paineis_dict["01A"], paineis_dict["01B"], furos_map)
     )
 
-    # C.2 - 4 Suportes das Ventoinhas de 120 mm (09A..09D) + Exaustor do Radiador
+    # C.2 - 4 Suportes das Ventoinhas de 120 mm (09A..09D c/ Snap-Fit embaixo) + Exaustor do Radiador
     modulos_lista.extend(
         modulos_internos.criar_suportes_fans_e_exaustor(
             paineis_dict["01A"], paineis_dict["01B"],
@@ -71,6 +74,13 @@ def construir_gabinete_completo():
             paineis_dict["05C"], paineis_dict["06C"],
             paineis_dict["05D"], paineis_dict["06D"],
             furos_map
+        )
+    )
+
+    # C.2B - 2 Suportes Removíveis no Topo para 2 Controles de Xbox (20A e 20B)
+    modulos_lista.extend(
+        modulos_internos.criar_suportes_controles_xbox_topo(
+            paineis_dict["02A"], paineis_dict["02B"], furos_map
         )
     )
 
@@ -104,10 +114,10 @@ def construir_gabinete_completo():
         )
     )
 
-    # C.5B - Suporte Parafusado do Módulo Step-Down DC-DC (2x M2.5 x 7 mm em 06C, c/ janelinha do visor)
+    # C.5B - Suporte Parafusado do Módulo Step-Down DC-DC (2x M2.5 x 7 mm na Frente 03B, no meio dos 2 meshes!)
     modulos_lista.append(
         modulos_internos.criar_suporte_stepdown_parafusado(
-            lat_dir_sup_f=paineis_dict["06C"], furos_map=furos_map
+            frontal_sup=paineis_dict["03B"], furos_map=furos_map
         )
     )
 
@@ -146,19 +156,29 @@ def construir_gabinete_completo():
     # D. Aplicar Espigas (Pinos/Furos) e as 16 Cavidades Cegas de Travas Borboleta nos Painéis
     paineis.aplicar_espigas_e_cavidades_borboleta(paineis_dict, paineis_lista, pinos_map, furos_map)
 
+    # D.2 - Acabamento Estético: Nome EMP Mk1 + Arte Externa (GTA VI), Badge Plana (03A) e Chanfros 45°!
+    decoracao.aplicar_arte_externa_gabinete(paineis_dict)
+    badge_pecas = decoracao.criar_badge_assinatura_e_cavidade(paineis_dict["03A"])
+    decoracao.aplicar_chanfros_externos_gabinete(paineis_dict, mod_topo_io=mod_topo_io)
+
     # E. Gerar as 16 Travas Borboleta separadas (deitadas no plano XY em Z = 0)
     travas_borboleta = modulos_internos.criar_todas_travas_borboleta_separadas()
 
-    # F. Modelos de Referência 3D (Placa-Mãe e Chave Alavanca ASW-07D)
+    # F. Modelos de Referência 3D (Placa-Mãe, Switch, Step-Down e Plaquinha USB)
     refs_lista = referencias.criar_modelos_referencia() if config.MOSTRAR_MODELOS_REFERENCIA else []
 
     # G. Peças de Teste Independentes (Grade organizada a +250 mm do gabinete, longe do grafo)
     pecas_teste = testes.criar_pecas_de_teste()
 
-    # H. Organizar todos os objetos em Coleções limpas no Outliner do Blender
+    # H. Aplicar material PETG Preto Fosco em todas as peças impressas do gabinete (preservando cores da badge!)
+    cor_petg_preto = (0.045, 0.048, 0.052, 1.0)
+    for obj in paineis_lista + modulos_lista + travas_borboleta + pecas_teste:
+        utils.atribuir_cor(obj, "Mat_Gabinete_PETG_Preto", cor_petg_preto, roughness=0.42)
+
+    # I. Organizar todos os objetos em Coleções limpas no Outliner do Blender
     for obj in paineis_lista:
         utils.mover_para_colecao(obj, "01_Paineis_Estruturais")
-    for obj in modulos_lista:
+    for obj in modulos_lista + badge_pecas:
         utils.mover_para_colecao(obj, "02_Modulos_Internos_e_IO")
     for obj in travas_borboleta:
         utils.mover_para_colecao(obj, "03_Travas_Borboleta")
