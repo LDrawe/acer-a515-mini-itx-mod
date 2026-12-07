@@ -176,33 +176,6 @@ def criar_modelos_referencia():
 
     y_borda_con = y_tras_pcb
 
-    cy_uc = 9.5
-    yc_uc = y_borda_con - (cy_uc / 2.0)
-    r_ext_uc = LARG_USBC / 2.0
-    dz_uc = (ALT_USBC / 2.0) - r_ext_uc
-    xc_uc = x_face_con - r_ext_uc
-
-    pts_ext_uc, pts_int_uc = [], []
-    r_int_uc = r_ext_uc - 0.35
-    for i in range(13):
-        ang = math.pi * (i / 12.0)
-        pts_ext_uc.append((xc_uc + r_ext_uc * math.cos(ang), (z_usbc_real + dz_uc) + r_ext_uc * math.sin(ang)))
-        pts_int_uc.append((xc_uc + r_int_uc * math.cos(ang), (z_usbc_real + dz_uc) + r_int_uc * math.sin(ang)))
-    for i in range(13):
-        ang = math.pi + math.pi * (i / 12.0)
-        pts_ext_uc.append((xc_uc + r_ext_uc * math.cos(ang), (z_usbc_real - dz_uc) + r_ext_uc * math.sin(ang)))
-        pts_int_uc.append((xc_uc + r_int_uc * math.cos(ang), (z_usbc_real - dz_uc) + r_int_uc * math.sin(ang)))
-
-    con_usbc = extrudar_perfil_2d_xz("REF_Conector_02_USBC_Oval", pts_ext_uc, yc_uc, cy_uc)
-    corte_int_uc = extrudar_perfil_2d_xz("Corte_Int_USBC", pts_int_uc, yc_uc + 1.0, cy_uc)
-    aplicar_booleana(con_usbc, corte_int_uc, 'DIFFERENCE')
-
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(xc_uc, yc_uc + 0.5, z_usbc_real))
-    ling_uc = bpy.context.active_object
-    ling_uc.scale = (0.6, cy_uc - 2.0, ALT_USBC - 2.4)
-    con_usbc = unir_objetos([con_usbc, ling_uc])
-    atribuir_cor(con_usbc, "Mat_Conector_Metal", (0.72, 0.75, 0.78, 1.0))
-
     cy_hd = 12.0
     yc_hd = y_borda_con - (cy_hd / 2.0)
     x_reta_ext = x_face_con - ACIMA_PCB_HDMI
@@ -278,7 +251,7 @@ def criar_modelos_referencia():
 
     placa_unica = unir_objetos([
         pcb_obj, rad_corpo, fan_7x7_final, obj_cobre,
-        con_rj45, con_usbc, con_hdmi, con_usb3, con_sd
+        con_rj45, con_hdmi, con_usb3, con_sd
     ])
     placa_unica.name = "REF_01_Placa_Mae_Completa_Unica"
 

@@ -15,6 +15,7 @@ from config import (
     CHANFRO_BORDA_EXT, PROF_GRAVACAO_EXT, LARG_LINHA_TOPO,
     BADGE_X_CENTRO, BADGE_Z_CENTRO, BADGE_LARG_X, BADGE_ALT_Z,
     BADGE_PROF_CAV, BADGE_FOLGA,
+    SPECS_BADGE_X_CENTRO, SPECS_BADGE_Z_CENTRO, SPECS_BADGE_LARG_X, SPECS_BADGE_ALT_Z,
     X_STEPDOWN, Z_STEPDOWN, X_SWITCH_TOPO_TRAS, Y_SWITCH_TOPO_TRAS,
     y_ext_tras, y_ext_frente,
     z_rj45_real, z_usbc_real, z_hdmi_real, z_usb3_real, z_sd_real,
@@ -23,6 +24,7 @@ from config import (
 from utils import (
     atribuir_cor, unir_objetos, aplicar_booleana,
 )
+from vetorizar_stencil import criar_malha_relevo_de_stencil, aplicar_gravacao_stencil_limpa
 
 
 # ==============================================================================
@@ -170,8 +172,8 @@ def _pts_pilula(cu, cv, larg, alt, n_seg=12):
 def _criar_texto_ttf_obj(
     nome, texto, plano, u_centro, v_centro, w_min, w_max,
     alt_alvo_mm, escala_u=1.0, espelhar_u=False,
-    fontes=('arialbd.ttf', 'segoeuib.ttf', 'bahnschrift.ttf'),
-    espacamento=1.0, resolucao=6
+    fontes=('arialbd.ttf', 'segoeuib.ttf'),
+    espacamento=1.0, resolucao=6, alinhar_u='CENTER'
 ):
     """Cria malha 3D 100% manifold a partir de fonte TrueType real com curvas suaves."""
     bpy.ops.object.text_add(location=(0.0, 0.0, 0.0))
@@ -203,7 +205,12 @@ def _criar_texto_ttf_obj(
     h_atual = max(1e-4, max(ys) - min(ys))
     z_min_l, z_max_l = min(zs), max(zs)
     dz_l = max(1e-4, z_max_l - z_min_l)
-    cx_l = (min(xs) + max(xs)) / 2.0
+    if alinhar_u == 'LEFT':
+        ref_x_l = min(xs)
+    elif alinhar_u == 'RIGHT':
+        ref_x_l = max(xs)
+    else:
+        ref_x_l = (min(xs) + max(xs)) / 2.0
     cy_l = (min(ys) + max(ys)) / 2.0
 
     fator = alt_alvo_mm / h_atual
@@ -211,7 +218,7 @@ def _criar_texto_ttf_obj(
     w_a, w_b = (w_min, w_max) if w_min < w_max else (w_max, w_min)
 
     for v in bm.verts:
-        u = u_centro + sinal_u * (v.co.x - cx_l) * fator * escala_u
+        u = u_centro + sinal_u * (v.co.x - ref_x_l) * fator * escala_u
         vv = v_centro + (v.co.y - cy_l) * fator
         t = (v.co.z - z_min_l) / dz_l
         w = w_a + t * (w_b - w_a)
@@ -423,14 +430,16 @@ def aplicar_topografia_paineis(paineis_dict):
         if grav:
             aplicar_booleana(paineis_dict[cod], grav, 'DIFFERENCE', rapido_manifold=True)
 
-    # 1. LATERAL ESQUERDA (05A..05D — 100% lisa!)
-    for cod, y1, y2, z1, z2 in [
-        ("05A", -143.0,  -1.0,  23.0, 121.0),
-        ("05B",    1.0, 143.0,  23.0, 121.0),
-        ("05C", -143.0,  -1.0, 123.0, 221.0),
-        ("05D",    1.0, 143.0, 123.0, 221.0),
+    # 1. LATERAL ESQUERDA (05A..05D — com respiro limpo ao redor dos 2 suportes laterais de controle em 05C/05D!)
+    exc_ctrl_5c = [(-118.0, -42.0, 157.0, 187.0)]
+    exc_ctrl_5d = [(  42.0, 118.0, 157.0, 187.0)]
+    for cod, y1, y2, z1, z2, excs in [
+        ("05A", -143.0,  -1.0,  23.0, 121.0, []),
+        ("05B",    1.0, 143.0,  23.0, 121.0, []),
+        ("05C", -143.0,  -1.0, 123.0, 221.0, exc_ctrl_5c),
+        ("05D",    1.0, 143.0, 123.0, 221.0, exc_ctrl_5d),
     ]:
-        _aplicar(cod, _campo_lat, y1, y2, z1, z2, 7.5, niveis_7, [], 'YZ', x_ext_esq, +1.0)
+        _aplicar(cod, _campo_lat, y1, y2, z1, z2, 7.5, niveis_7, excs, 'YZ', x_ext_esq, +1.0)
 
     # 2. LATERAL DIREITA (06A..06D — todas as áreas lisas ao redor dos meshes e parafusos da fonte!)
     _aplicar("06A", _campo_lat, -143.0, -1.0, 23.0, 121.0, 7.5, niveis_7,
@@ -442,15 +451,21 @@ def aplicar_topografia_paineis(paineis_dict):
     _aplicar("06D", _campo_lat,    1.0, 143.0, 123.0, 221.0, 7.5, niveis_7,
              [(10.0, 132.0, 132.0, 210.0)], 'YZ', x_ext_dir, -1.0)
 
-    # 3. FRENTE (03A e 03B — faixas lisas fora dos 2 meshes, da badge em 03A e do Step-Down em 03B!)
+    # 3. FRENTE (03A e 03B — faixas lisas fora dos 2 meshes, das 2 badges simétricas em 03A e do Step-Down em 03B!)
     exc_badge_03a = (
-        BADGE_X_CENTRO - (BADGE_LARG_X / 2.0) - 4.0,
-        BADGE_X_CENTRO + (BADGE_LARG_X / 2.0) + 4.0,
-        BADGE_Z_CENTRO - (BADGE_ALT_Z / 2.0) - 4.0,
-        BADGE_Z_CENTRO + (BADGE_ALT_Z / 2.0) + 4.0,
+        BADGE_X_CENTRO - (BADGE_LARG_X / 2.0) - 3.5,
+        BADGE_X_CENTRO + (BADGE_LARG_X / 2.0) + 3.5,
+        BADGE_Z_CENTRO - (BADGE_ALT_Z / 2.0) - 3.5,
+        BADGE_Z_CENTRO + (BADGE_ALT_Z / 2.0) + 3.5,
+    )
+    exc_specs_03a = (
+        SPECS_BADGE_X_CENTRO - (SPECS_BADGE_LARG_X / 2.0) - 3.5,
+        SPECS_BADGE_X_CENTRO + (SPECS_BADGE_LARG_X / 2.0) + 3.5,
+        SPECS_BADGE_Z_CENTRO - (SPECS_BADGE_ALT_Z / 2.0) - 3.5,
+        SPECS_BADGE_Z_CENTRO + (SPECS_BADGE_ALT_Z / 2.0) + 3.5,
     )
     _aplicar("03A", _campo_ft, -66.0, 66.0, 22.0, 121.0, 6.5, niveis_6,
-             [(-56.0, 56.0, 40.0, 114.0), exc_badge_03a], 'XZ', y_ext_frente, +1.0)
+             [(-56.0, 56.0, 40.0, 114.0), exc_badge_03a, exc_specs_03a], 'XZ', y_ext_frente, +1.0)
     _aplicar("03B", _campo_ft, -66.0, 66.0, 123.0, 222.0, 6.5, niveis_6,
              [(-56.0, 56.0, 168.0, 210.0), (-39.0, 39.0, 130.0, 166.0)], 'XZ', y_ext_frente, +1.0)
 
@@ -613,10 +628,432 @@ def aplicar_arte_gta6_lateral(paineis_dict):
         bpy.data.objects.remove(peca_src, do_unlink=True)
 
 
+# ==============================================================================
+# 2C. ARTE TEMÁTICA ASSASSIN'S CREED IV: BLACK FLAG (PIRATARIA EM TODAS AS FACES!)
+# ==============================================================================
+def _gravar_bmesh_no_painel(painel_alvo, bm, nome_temp):
+    if len(bm.verts) == 0:
+        bm.free()
+        return
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    mesh_tmp = bpy.data.meshes.new(nome_temp + "_Mesh")
+    bm.to_mesh(mesh_tmp)
+    bm.free()
+    obj_tmp = bpy.data.objects.new(nome_temp, mesh_tmp)
+    bpy.context.collection.objects.link(obj_tmp)
+    aplicar_booleana(painel_alvo, obj_tmp, 'DIFFERENCE')
+
+
+def _adicionar_rosa_ventos_bm(bm, cu, cv, raio, w_a, w_b, plano, completa=True):
+    """Rosa dos Ventos náutica de 8 pontas (losangos cardeais + diagonais + anel externo)."""
+    esp = max(0.85, raio * 0.085)
+    # Pequeno deslocamento de 0.03 mm entre anel e pontas evita faces coplanares no boolean EXACT (0 non-manifold!)
+    w_min, w_max = (w_a, w_b) if w_a < w_b else (w_b, w_a)
+    w_star_a, w_star_b = w_min - 0.03, w_max + 0.03
+    # Anel externo + anel interno
+    _adicionar_faixa_polilinha_bm(bm, _pts_arco(cu, cv, raio * 0.78, 0.0, 360.0, 28)[:-1], True, esp, w_min, w_max, plano)
+    if completa:
+        _adicionar_faixa_polilinha_bm(bm, _pts_arco(cu, cv, raio * 0.24, 0.0, 360.0, 18)[:-1], True, esp * 0.85, w_min, w_max, plano)
+    # 4 pontas cardeais (N/S/L/O) em losango alongado
+    for ang_deg in [0.0, 90.0, 180.0, 270.0]:
+        a = math.radians(ang_deg)
+        ca, sa = math.cos(a), math.sin(a)
+        px, py = -sa, ca
+        r_tip = raio * (1.08 if ang_deg == 90.0 else 1.0)
+        w_l = raio * 0.16
+        pts_p = [
+            (cu + ca * (raio * 0.16), cv + sa * (raio * 0.16)),
+            (cu + ca * (raio * 0.42) + px * w_l, cv + sa * (raio * 0.42) + py * w_l),
+            (cu + ca * r_tip, cv + sa * r_tip),
+            (cu + ca * (raio * 0.42) - px * w_l, cv + sa * (raio * 0.42) - py * w_l),
+        ]
+        _adicionar_poligono_cheio_bm(bm, pts_p, w_star_a, w_star_b, plano)
+    # 4 pontas diagonais (NE/NO/SE/SO)
+    if completa:
+        for ang_deg in [45.0, 135.0, 225.0, 315.0]:
+            a = math.radians(ang_deg)
+            ca, sa = math.cos(a), math.sin(a)
+            px, py = -sa, ca
+            w_l = raio * 0.10
+            pts_d = [
+                (cu + ca * (raio * 0.22), cv + sa * (raio * 0.22)),
+                (cu + ca * (raio * 0.44) + px * w_l, cv + sa * (raio * 0.44) + py * w_l),
+                (cu + ca * (raio * 0.72), cv + sa * (raio * 0.72)),
+                (cu + ca * (raio * 0.44) - px * w_l, cv + sa * (raio * 0.44) - py * w_l),
+            ]
+            _adicionar_poligono_cheio_bm(bm, pts_d, w_star_a, w_star_b, plano)
+
+
+def _adicionar_leme_navio_bm(bm, cu, cv, raio, w_a, w_b, plano):
+    """Leme de navio pirata (anel duplo + cubo central + 8 raios com punhos externos)."""
+    esp = max(0.85, raio * 0.11)
+    _adicionar_faixa_polilinha_bm(bm, _pts_arco(cu, cv, raio * 0.72, 0.0, 360.0, 28)[:-1], True, esp * 1.15, w_a, w_b, plano)
+    _adicionar_faixa_polilinha_bm(bm, _pts_arco(cu, cv, raio * 0.24, 0.0, 360.0, 16)[:-1], True, esp, w_a, w_b, plano)
+    for i in range(8):
+        a = math.radians(i * 45.0)
+        ca, sa = math.cos(a), math.sin(a)
+        _adicionar_faixa_polilinha_bm(
+            bm,
+            [(cu + ca * (raio * 0.24), cv + sa * (raio * 0.24)), (cu + ca * raio, cv + sa * raio)],
+            False, esp * 0.92, w_a, w_b, plano
+        )
+        # Pontinha arredondada do punho
+        _adicionar_poligono_cheio_bm(
+            bm, _pts_arco(cu + ca * raio, cv + sa * raio, esp * 0.72, 0.0, 360.0, 10)[:-1], w_a, w_b, plano
+        )
+
+
+def _adicionar_ancora_bm(bm, cu, cv, alt, w_a, w_b, plano):
+    """Âncora náutica pirata (argola superior + haste + cepo + braços curvos com patas triangulares)."""
+    esp = max(0.95, alt * 0.078)
+    r_top = alt * 0.12
+    # Argola superior
+    _adicionar_faixa_polilinha_bm(
+        bm, _pts_arco(cu, cv + alt * 0.38, r_top, 0.0, 360.0, 16)[:-1], True, esp * 0.85, w_a, w_b, plano
+    )
+    # Haste vertical + cepo horizontal
+    _adicionar_faixa_polilinha_bm(
+        bm, [(cu, cv + alt * 0.26), (cu, cv - alt * 0.44)], False, esp * 1.05, w_a, w_b, plano
+    )
+    _adicionar_faixa_polilinha_bm(
+        bm, [(cu - alt * 0.24, cv + alt * 0.16), (cu + alt * 0.24, cv + alt * 0.16)], False, esp, w_a, w_b, plano
+    )
+    # Arco inferior dos braços + pontas em flecha
+    r_bra = alt * 0.34
+    pts_arco_a = _pts_arco(cu, cv - alt * 0.10, r_bra, 195.0, 345.0, 20)
+    _adicionar_faixa_polilinha_bm(bm, pts_arco_a, False, esp * 1.05, w_a, w_b, plano)
+    for sx in [-1.0, 1.0]:
+        px_f, py_f = cu + sx * r_bra * math.cos(math.radians(15.0)), cv - alt * 0.10 - r_bra * math.sin(math.radians(15.0))
+        pts_pata = [
+            (px_f + sx * esp * 0.9, py_f + esp * 1.9),
+            (px_f - sx * esp * 1.2, py_f + esp * 0.4),
+            (px_f + sx * esp * 1.3, py_f - esp * 0.8),
+        ]
+        _adicionar_poligono_cheio_bm(bm, pts_pata, w_a, w_b, plano)
+
+
+def _adicionar_sabres_cruzados_bm(bm, cu, cv, raio, w_a, w_b, plano, esp_mult=1.0):
+    """Dois sabres piratas (cutlasses) curvos cruzados em X com guarda-mão e empunhadura."""
+    esp = max(0.95, raio * 0.11 * esp_mult)
+    for sx in [-1.0, 1.0]:
+        # Lâmina curva indo da empunhadura (baixo) até a ponta (alto oposto)
+        pts_lam = []
+        for i in range(11):
+            t = i / 10.0
+            u_loc = sx * (-0.52 + 1.48 * t) * raio
+            v_loc = (-0.65 + 1.45 * t + 0.14 * math.sin(t * math.pi)) * raio
+            pts_lam.append((cu + u_loc, cv + v_loc))
+        _adicionar_faixa_polilinha_bm(bm, pts_lam, False, esp * 1.15, w_a, w_b, plano)
+        # Empunhadura (cabo)
+        u_h0, v_h0 = cu + sx * (-0.52) * raio, cv + (-0.65) * raio
+        u_h1, v_h1 = cu + sx * (-0.82) * raio, cv + (-0.92) * raio
+        _adicionar_faixa_polilinha_bm(bm, [(u_h0, v_h0), (u_h1, v_h1)], False, esp * 0.95, w_a, w_b, plano)
+        # Guarda-mão transversal
+        _adicionar_faixa_polilinha_bm(
+            bm,
+            [(u_h0 - sx * 0.14 * raio, v_h0 + 0.16 * raio), (u_h0 + sx * 0.18 * raio, v_h0 - 0.12 * raio)],
+            False, esp * 0.90, w_a, w_b, plano
+        )
+
+
+def _adicionar_navio_jackdaw_bm(bm, cu, cv, larg, w_a, w_b, plano):
+    """Silhueta estilizada do brigue Jackdaw (casco + 2 mastros com velas enfunadas + bandeira + ondas)."""
+    s = larg / 56.0
+    esp = max(1.0, 1.35 * s)
+    # 1. Casco curvo + gurupés (proa apontando p/ -u)
+    pts_casco = [
+        (cu - 24.0 * s, cv - 4.0 * s),
+        (cu - 16.0 * s, cv - 12.0 * s),
+        (cu + 16.0 * s, cv - 12.0 * s),
+        (cu + 22.0 * s, cv - 2.0 * s),
+        (cu + 17.0 * s, cv - 5.5 * s),
+        (cu - 14.0 * s, cv - 5.5 * s),
+    ]
+    _adicionar_poligono_cheio_bm(bm, pts_casco, w_a, w_b, plano)
+    # Gurupés na proa
+    _adicionar_faixa_polilinha_bm(
+        bm, [(cu - 20.0 * s, cv - 5.0 * s), (cu - 30.0 * s, cv + 2.0 * s)], False, esp * 0.9, w_a, w_b, plano
+    )
+    # 2. Mastro principal (centro) e mastro dianteiro + velas enfunadas
+    for xm, h_m, w_v1, w_v2 in [(-6.0, 28.0, 11.5, 8.5), (9.5, 24.0, 10.0, 7.2)]:
+        _adicionar_faixa_polilinha_bm(
+            bm, [(cu + xm * s, cv - 5.5 * s), (cu + xm * s, cv + h_m * s)], False, esp * 0.95, w_a, w_b, plano
+        )
+        # Vela inferior arqueada pelo vento
+        pts_v1 = [
+            (cu + (xm - w_v1 * 0.65) * s, cv + 12.0 * s),
+            (cu + (xm - w_v1 * 0.90) * s, cv + 5.5 * s),
+            (cu + (xm - w_v1 * 0.55) * s, cv - 0.5 * s),
+            (cu + (xm + w_v1 * 0.55) * s, cv - 0.5 * s),
+            (cu + (xm + w_v1 * 0.35) * s, cv + 5.5 * s),
+            (cu + (xm + w_v1 * 0.55) * s, cv + 12.0 * s),
+        ]
+        _adicionar_faixa_polilinha_bm(bm, pts_v1, True, esp * 0.9, w_a, w_b, plano)
+        # Vela superior arqueada
+        pts_v2 = [
+            (cu + (xm - w_v2 * 0.60) * s, cv + (h_m - 4.5) * s),
+            (cu + (xm - w_v2 * 0.85) * s, cv + (h_m - 9.0) * s),
+            (cu + (xm - w_v2 * 0.50) * s, cv + 14.5 * s),
+            (cu + (xm + w_v2 * 0.50) * s, cv + 14.5 * s),
+            (cu + (xm + w_v2 * 0.30) * s, cv + (h_m - 9.0) * s),
+            (cu + (xm + w_v2 * 0.50) * s, cv + (h_m - 4.5) * s),
+        ]
+        _adicionar_faixa_polilinha_bm(bm, pts_v2, True, esp * 0.85, w_a, w_b, plano)
+    # Bandeira pirata (flâmula) no topo do mastro principal
+    pts_band = [
+        (cu - 6.0 * s, cv + 28.0 * s),
+        (cu + 2.5 * s, cv + 26.2 * s),
+        (cu - 6.0 * s, cv + 24.4 * s),
+    ]
+    _adicionar_poligono_cheio_bm(bm, pts_band, w_a, w_b, plano)
+    # 3. Duas ondas oceânicas estilizadas embaixo do casco
+    for dz_o, amp_o, larg_o in [(-15.5, 2.2, 28.0), (-19.5, 1.7, 22.0)]:
+        pts_onda = [
+            (cu + (-larg_o + 2.0 * larg_o * (i / 18.0)) * s,
+             cv + (dz_o + amp_o * math.sin(i * 0.72)) * s)
+            for i in range(19)
+        ]
+        _adicionar_faixa_polilinha_bm(bm, pts_onda, False, esp * 0.9, w_a, w_b, plano)
+
+
+def _adicionar_brasao_black_flag_bm(bm, cu, cv, escala, w_a, w_b, plano, com_extras=True):
+    """
+    Brasão icônico de Assassin's Creed IV: Black Flag:
+    - Insígnia curva em 'A' da Irmandade dos Assassinos (lâminas duplas convergindo no ápice)
+    - Caveira pirata Jolly Roger integrada no coração do brasão (crânio, órbitas, nariz, maxilar e dentes)
+    - Sabres cruzados atrás + anel de astrolábio náutico (interrompido no topo p/ não tocar 20A/20B!)
+    """
+    s = escala
+    esp_a = max(1.0, 2.6 * s)
+
+    # 1. Lâminas externas curvas do 'A' dos Assassinos (esquerda e direita)
+    for sx in [-1.0, 1.0]:
+        pts_ext = [
+            (cu,                  cv + 62.0 * s),
+            (cu + sx * 10.5 * s,  cv + 42.0 * s),
+            (cu + sx * 24.5 * s,  cv + 14.0 * s),
+            (cu + sx * 38.0 * s,  cv - 16.0 * s),
+            (cu + sx * 44.5 * s,  cv - 38.0 * s),
+            (cu + sx * 34.0 * s,  cv - 44.0 * s),
+            (cu + sx * 25.0 * s,  cv - 22.0 * s),
+            (cu + sx * 14.0 * s,  cv +  8.0 * s),
+            (cu,                  cv + 44.0 * s),
+        ]
+        _adicionar_faixa_polilinha_bm(bm, _suavizar_polilinha(pts_ext, False, 1), False, esp_a, w_a, w_b, plano)
+
+    # 2. Arco crescente inferior (travessa curva do 'A' com ponta central inferior)
+    pts_base_a = [
+        (cu - 34.0 * s, cv - 36.0 * s),
+        (cu - 18.0 * s, cv - 26.0 * s),
+        (cu,            cv - 33.0 * s),
+        (cu + 18.0 * s, cv - 26.0 * s),
+        (cu + 34.0 * s, cv - 36.0 * s),
+    ]
+    _adicionar_faixa_polilinha_bm(bm, _suavizar_polilinha(pts_base_a, False, 1), False, esp_a * 0.95, w_a, w_b, plano)
+    # Ponta de adaga no centro inferior
+    _adicionar_poligono_cheio_bm(
+        bm,
+        [(cu - 6.0 * s, cv - 32.0 * s), (cu + 6.0 * s, cv - 32.0 * s), (cu, cv - 47.0 * s)],
+        w_a, w_b, plano
+    )
+
+    # 3. CAVEIRA PIRATA (JOLLY ROGER) integrada no coração do brasão!
+    if com_extras or s >= 0.35:
+        esp_c = max(0.9, 2.0 * s)
+        # Contorno do crânio (cúpula arredondada + maçãs do rosto)
+        pts_cranio = _pts_arco(cu, cv + 2.0 * s, 14.5 * s, -22.0, 202.0, 22)
+        pts_cranio.extend([
+            (cu - 10.5 * s, cv - 11.5 * s),
+            (cu - 8.2 * s,  cv - 17.5 * s),
+            (cu + 8.2 * s,  cv - 17.5 * s),
+            (cu + 10.5 * s, cv - 11.5 * s),
+        ])
+        _adicionar_faixa_polilinha_bm(bm, pts_cranio, True, esp_c, w_a, w_b, plano)
+
+        # Órbitas oculares piratas inclinadas (sólidas gravadas)
+        for sx in [-1.0, 1.0]:
+            pts_olho = [
+                (cu + sx * 2.2 * s, cv - 1.5 * s),
+                (cu + sx * 9.2 * s, cv + 1.5 * s),
+                (cu + sx * 10.0 * s, cv - 4.2 * s),
+                (cu + sx * 4.2 * s, cv - 6.0 * s),
+            ]
+            _adicionar_poligono_cheio_bm(bm, pts_olho, w_a, w_b, plano)
+
+        # Cavidade nasal em triângulo invertido
+        _adicionar_poligono_cheio_bm(
+            bm,
+            [(cu, cv - 5.2 * s), (cu - 2.3 * s, cv - 10.2 * s), (cu + 2.3 * s, cv - 10.2 * s)],
+            w_a, w_b, plano
+        )
+        # 4 dentes verticais nítidos no maxilar
+        for dx_d in [-5.4, -1.8, 1.8, 5.4]:
+            _adicionar_faixa_polilinha_bm(
+                bm,
+                [(cu + dx_d * s, cv - 13.0 * s), (cu + dx_d * s, cv - 17.5 * s)],
+                False, max(0.8, 1.35 * s), w_a, w_b, plano
+            )
+
+    # 4. Extras da lateral principal: Sabres cruzados + Anel náutico de astrolábio interrompido (livre de 20A/20B!)
+    if com_extras:
+        _adicionar_sabres_cruzados_bm(bm, cu, cv - 8.0 * s, 56.0 * s, w_a, w_b, plano, esp_mult=0.52)
+        # Anel de astrolábio em 2 arcos laterais/inferiores (para não cruzar os suportes Xbox 20A/20B em Z=161..183!)
+        for a0, a1 in [(135.0, 260.0), (280.0, 405.0)]:
+            _adicionar_faixa_polilinha_bm(
+                bm, _pts_arco(cu, cv - 2.0 * s, 58.0 * s, a0, a1, 24), False, 1.5 * s, w_a, w_b, plano
+            )
+            # Tracinhos de graus náuticos ao longo do arco
+            ang = a0 + 15.0
+            while ang < a1 - 5.0:
+                ar = math.radians(ang)
+                ca, sa = math.cos(ar), math.sin(ar)
+                _adicionar_faixa_polilinha_bm(
+                    bm,
+                    [(cu + ca * 55.0 * s, cv - 2.0 * s + sa * 55.0 * s),
+                     (cu + ca * 61.5 * s, cv - 2.0 * s + sa * 61.5 * s)],
+                    False, 1.15 * s, w_a, w_b, plano
+                )
+                ang += 15.0
+
+
+def aplicar_arte_black_flag_gabinete(paineis_dict):
+    """
+    Tema Collector's Edition Assassin's Creed IV: Black Flag vetorizado em alto detalhe
+    (baixo-relevo 0.70..0.75 mm 100% manifold via EXACT + triangulação BEAUTY -> ZERO estrias!)
+    - Lateral Esquerda (05A..05D): MURAL FULL-BLEED 282 x 192 mm preenchendo TODA a lateral (com moldura náutica,
+      Brasão Black Flag c/ caveira/pistolas/sabres, Jackdaw, mapa real do Caribe/Cuba/Flórida, Kraken e nuvens,
+      mantendo limpas apenas as bases dos suportes de controle 20A/20B!)
+    - Lateral Direita (06A): Banner panorâmico com Rosa dos Ventos barroca + Kraken + Rota X + Medalhão Jolly Roger
+    - Frente (03A/03B): Rosa dos Ventos barroca 16 pontas (03A) + Leme com corda & Âncora enrolada (03B) + Caveira no topo (03B)
+    - Traseira (04A/04B): Caveira c/ Pistolas & Sabres bem perto da fonte (04A, X=+48.5, Z=34) + Leme com corda (04B)
+    - Topo (02B) & Base (01A/01B): Âncora, Rosa dos Ventos barroca e Leme nos espaços lisos
+    """
+    x_ext_esq = -LARGURA_X / 2.0  # -70.0
+    x_ext_dir =  LARGURA_X / 2.0  # +70.0
+    z_ext_base = ALTURA_PE        #  14.0
+    z_ext_topo = ALTURA_PE + ALTURA_Z  # 230.0
+    prof_mural = 0.85
+    prof_emb   = 0.80
+
+    # Recortes exatos dos 4 quadrantes da folha 2x2 de emblemas minimalistas (assets_arte/black_flag_emblemas.jpg)
+    CROP_ROSA    = (0.00, 0.50, 0.50, 1.00)  # Topo-Esq: Rosa dos Ventos limpa 8 pontas
+    CROP_LEME    = (0.50, 0.50, 1.00, 1.00)  # Topo-Dir: Leme de navio limpo
+    CROP_ANCORA  = (0.00, 0.00, 0.50, 0.50)  # Base-Esq: Âncora pirata limpa
+    CROP_CAVEIRA = (0.50, 0.00, 1.00, 0.50)  # Base-Dir: Caveira Jolly Roger c/ sabres cruzados (sem logo Assassin!)
+
+    def _gravar_stencil(painel_alvo, nome, arq, plano, cu, cv, lu, lv, w_a, w_b,
+                        crop_uv=None, max_dim=140, espelhar_u=False, min_area=0.14,
+                        tol_dp=0.05, engrossar=0):
+        obj_s = criar_malha_relevo_de_stencil(
+            nome, arq, plano, cu, cv, lu, lv, w_a, w_b,
+            crop_uv=crop_uv, auto_crop=True, max_dim=max_dim,
+            iso=0.52, espelhar_u=espelhar_u, min_area_mm2=min_area,
+            tol_dp_mm=tol_dp, engrossar=engrossar
+        )
+        aplicar_gravacao_stencil_limpa(painel_alvo, obj_s)
+
+    # 1. LATERAL ESQUERDA (05A..05D): MAPA NÁUTICO LIMPO DO CARIBE 1715 (282 x 192 mm full-bleed, 0.70 mm prof.!)
+    #    iso=0.46 + engrossar=1 apaga fronteiras cinzas internas e deixa costas/rumos/bússola/rota X ultra nítidos!
+    #    Máscara limpa sob as 2 bases dos suportes de controle Xbox 360 (20A em Y=-80, 20B em Y=+80, Z=172)!
+    w_esq_fora = x_ext_esq - 0.50
+    w_esq_in   = x_ext_esq + 0.80
+    exc_hooks_lat = [
+        (-116.0, -44.0, 159.0, 185.0),
+        (  44.0, 116.0, 159.0, 185.0),
+    ]
+    for cod, jan_q in [
+        ("05A", (-144.0,  -0.6,  23.0, 121.4)),
+        ("05B", (   0.6, 144.0,  23.0, 121.4)),
+        ("05C", (-144.0,  -0.6, 122.6, 221.0)),
+        ("05D", (   0.6, 144.0, 122.6, 221.0)),
+    ]:
+        obj_q = criar_malha_relevo_de_stencil(
+            f"Arte_BF_Lat_{cod}", "black_flag_lateral_esq.jpg", 'YZ',
+            0.0, 122.0, 282.0, 192.0, w_esq_fora, w_esq_in,
+            crop_uv=None, auto_crop=True, max_dim=360,
+            iso=0.50, espelhar_u=True, min_area_mm2=0.20, tol_dp_mm=0.05,
+            exclusoes_uv=exc_hooks_lat, janela_uv=jan_q, preencher_exato=True, engrossar=2
+        )
+        aplicar_gravacao_stencil_limpa(paineis_dict[cod], obj_q)
+
+    # 2. LATERAL DIREITA (06A): Brigue Jackdaw realista navegando nas ondas (recorte limpo sem borda do astrolábio!)
+    w_dir_fora = x_ext_dir + 0.50
+    w_dir_in   = x_ext_dir - prof_emb
+    _gravar_stencil(
+        paineis_dict["06A"], "Arte_BF_Jackdaw_06A", "black_flag_jackdaw_src.jpg", 'YZ',
+        -71.0, 44.0, 72.0, 38.0, w_dir_in, w_dir_fora,
+        crop_uv=(0.06, 0.09, 0.305, 0.59), max_dim=190, espelhar_u=False, min_area=0.18, tol_dp=0.06, engrossar=0
+    )
+
+    # 3. FRENTE (03B): Leme & Âncora ladeando o Step-Down + Caveira/Sabres no topo (03A abriga as 2 badges planas!)
+    w_fr_fora = y_ext_frente - 0.50
+    w_fr_in   = y_ext_frente + prof_emb
+    _gravar_stencil(
+        paineis_dict["03B"], "Arte_BF_Leme_03B", "black_flag_emblemas.jpg", 'XZ',
+        -52.5, Z_STEPDOWN, 21.0, 21.0, w_fr_fora, w_fr_in,
+        crop_uv=CROP_LEME, max_dim=110, espelhar_u=False, min_area=0.22, tol_dp=0.06, engrossar=0
+    )
+    _gravar_stencil(
+        paineis_dict["03B"], "Arte_BF_Ancora_03B", "black_flag_emblemas.jpg", 'XZ',
+        52.5, Z_STEPDOWN, 21.0, 21.0, w_fr_fora, w_fr_in,
+        crop_uv=CROP_ANCORA, max_dim=140, espelhar_u=False, min_area=0.12, tol_dp=0.04, engrossar=0
+    )
+    _gravar_stencil(
+        paineis_dict["03B"], "Arte_BF_Caveira_03B", "black_flag_emblemas.jpg", 'XZ',
+        0.0, 216.5, 13.0, 13.0, w_fr_fora, w_fr_in,
+        crop_uv=CROP_CAVEIRA, max_dim=125, espelhar_u=False, min_area=0.10, tol_dp=0.04, engrossar=0
+    )
+
+    # 4. TRASEIRA (04A e 04B): Caveira c/ Sabres BEM PERTO DA FONTE (04A, logo abaixo da tomada AC!) + Leme (04B)
+    w_tr_fora = y_ext_tras + 0.50
+    w_tr_in   = y_ext_tras - prof_emb
+    _gravar_stencil(
+        paineis_dict["04A"], "Arte_BF_Caveira_04A", "black_flag_emblemas.jpg", 'XZ',
+        48.5, 34.0, 20.0, 20.0, w_tr_in, w_tr_fora,
+        crop_uv=CROP_CAVEIRA, max_dim=140, espelhar_u=True, min_area=0.12, tol_dp=0.04, engrossar=0
+    )
+    _gravar_stencil(
+        paineis_dict["04B"], "Arte_BF_Leme_04B", "black_flag_emblemas.jpg", 'XZ',
+        10.0, 217.5, 13.5, 13.5, w_tr_in, w_tr_fora,
+        crop_uv=CROP_LEME, max_dim=110, espelhar_u=True, min_area=0.22, tol_dp=0.06, engrossar=0
+    )
+
+    # 5. TOPO TRASEIRO (02B): Âncora e Rosa dos Ventos ladeando o interruptor caça (Y=+134.5, X=±40)
+    w_tp_fora = z_ext_topo + 0.50
+    w_tp_in   = z_ext_topo - prof_emb
+    _gravar_stencil(
+        paineis_dict["02B"], "Arte_BF_Ancora_02B", "black_flag_emblemas.jpg", 'XY',
+        -40.0, Y_SWITCH_TOPO_TRAS, 16.5, 16.5, w_tp_in, w_tp_fora,
+        crop_uv=CROP_ANCORA, max_dim=130, espelhar_u=False, min_area=0.10, tol_dp=0.04, engrossar=0
+    )
+    _gravar_stencil(
+        paineis_dict["02B"], "Arte_BF_Rosa_02B", "black_flag_emblemas.jpg", 'XY',
+        40.0, Y_SWITCH_TOPO_TRAS, 16.5, 16.5, w_tp_in, w_tp_fora,
+        crop_uv=CROP_ROSA, max_dim=130, espelhar_u=False, min_area=0.10, tol_dp=0.04, engrossar=0
+    )
+
+    # 6. BASE (01A e 01B): Rosa dos Ventos (01A) e Leme (01B) nos espaços lisos (Y=±134.5)
+    w_bs_fora = z_ext_base - 0.50
+    w_bs_in   = z_ext_base + prof_emb
+    _gravar_stencil(
+        paineis_dict["01A"], "Arte_BF_Rosa_01A", "black_flag_emblemas.jpg", 'XY',
+        0.0, -134.5, 17.0, 17.0, w_bs_fora, w_bs_in,
+        crop_uv=CROP_ROSA, max_dim=130, espelhar_u=False, min_area=0.10, tol_dp=0.04, engrossar=0
+    )
+    _gravar_stencil(
+        paineis_dict["01B"], "Arte_BF_Leme_01B", "black_flag_emblemas.jpg", 'XY',
+        0.0, 134.5, 17.0, 17.0, w_bs_fora, w_bs_in,
+        crop_uv=CROP_LEME, max_dim=110, espelhar_u=False, min_area=0.20, tol_dp=0.06, engrossar=0
+    )
+
+
 def aplicar_arte_externa_gabinete(paineis_dict):
-    """Aplica a gravação do nome do projeto (EMP Mk1) na frente + o estilo de arte configurado em config.py."""
-    gravar_nome_projeto_frontal(paineis_dict["03A"])
-    if ESTILO_ARTE_EXTERNA == "GTA6":
+    """Aplica o estilo de arte configurado em config.py (e o nome do projeto na frente apenas se preenchido)."""
+    if NOME_PROJETO:
+        gravar_nome_projeto_frontal(paineis_dict["03A"])
+    if ESTILO_ARTE_EXTERNA == "BLACK_FLAG":
+        aplicar_arte_black_flag_gabinete(paineis_dict)
+    elif ESTILO_ARTE_EXTERNA == "GTA6":
         aplicar_arte_gta6_lateral(paineis_dict)
     elif ESTILO_ARTE_EXTERNA == "TOPOGRAFIA":
         aplicar_topografia_paineis(paineis_dict)
@@ -674,12 +1111,7 @@ def gravar_icones_espelho_traseiro(espelho_obj):
     _adicionar_faixa_polilinha_bm(bm, _pts_retangulo_arredondado(xr - 1.5, zr - 1.9, 1.8, 1.5, 0.4, 4), True, 0.65, w_fora, w_dentro, 'XZ')
     _adicionar_faixa_polilinha_bm(bm, _pts_retangulo_arredondado(xr + 1.5, zr - 1.9, 1.8, 1.5, 0.4, 4), True, 0.65, w_fora, w_dentro, 'XZ')
 
-    # 2. USB-C: silhueta cápsula/stadium 100% curva + lingueta interna arredondada (em X = -51.4, Z = 130.5)
-    xc, zc = -51.4, z_usbc_real
-    _adicionar_faixa_polilinha_bm(bm, _pts_pilula(xc, zc, 2.6, 6.2, n_seg=12), True, 0.75, w_fora, w_dentro, 'XZ')
-    _adicionar_poligono_cheio_bm(bm, _pts_pilula(xc, zc, 0.85, 3.6, n_seg=8), w_fora, w_dentro, 'XZ')
-
-    # 3. USB 3.0: tridente USB curvo abaixo do "SS" (em X = -51.2, Z = 91.5)
+    # 2. USB 3.0: tridente USB curvo abaixo do "SS" (em X = -51.2, Z = 91.5) — USB-C removido (placa A315-53 não possui!)
     _adicionar_tridente_usb_bm(bm, -51.2, z_usb3_real - 2.4, escala=1.15, horizontal=True,
                                w_fora=w_fora, w_dentro=w_dentro, plano='XZ', esp=0.70)
 
@@ -794,7 +1226,7 @@ def gravar_icones_modulo_topo(
 # ==============================================================================
 def criar_badge_assinatura_e_cavidade(painel_03a):
     y_ext = y_ext_frente  # -152.0 mm (plano exato da face frontal externa!)
-    r_canto = 2.0
+    r_canto = 1.4
     esp_inlay = 0.6       # Espessura dos elementos embutidos planos (3 camadas de 0.2 mm face-down!)
 
     def _extrudar_xz(nome, pts_xz, y_min_p, y_max_p):
@@ -813,45 +1245,44 @@ def criar_badge_assinatura_e_cavidade(painel_03a):
     cav_badge = _extrudar_xz("Cav_Badge_Temp", pts_cav, y_ext - 0.4, y_ext + BADGE_PROF_CAV)
     aplicar_booleana(painel_03a, cav_badge, 'DIFFERENCE', rapido_manifold=True)
 
-    # 2. 19A: Fundo preto 100% PLANO (rente a Y = -152.0 mm, de -152.0 a -150.0 mm)
+    # 2. 19A: Fundo preto 100% PLANO (recuado 0.04 mm da face Y=-152.0 p/ ZERO z-fighting na viewport!)
     lx_b = BADGE_LARG_X - 2.0 * BADGE_FOLGA
     az_b = BADGE_ALT_Z - 2.0 * BADGE_FOLGA
-    pts_ext = _pts_retangulo_arredondado(BADGE_X_CENTRO, BADGE_Z_CENTRO, lx_b, az_b, r_canto - 0.15, 8)
-    badge_fundo = _extrudar_xz("19A_Badge_Fundo_Preto", pts_ext, y_ext, y_ext + BADGE_PROF_CAV)
+    pts_ext = _pts_retangulo_arredondado(BADGE_X_CENTRO, BADGE_Z_CENTRO, lx_b, az_b, r_canto - 0.12, 8)
+    badge_fundo = _extrudar_xz("19A_Badge_Fundo_Preto", pts_ext, y_ext + 0.04, y_ext + BADGE_PROF_CAV)
 
-    # 3. 19B: Borda cinza 100% PLANA (1.4 mm de largura, rente de Y = -152.0 a -151.4 mm)
-    esp_borda = 1.4
+    # 3. 19B: Borda cinza 100% PLANA (1.0 mm de largura, rente de Y = -152.0 a -151.4 mm)
+    esp_borda = 1.0
     badge_borda = _extrudar_xz("19B_Badge_Borda_Cinza", pts_ext, y_ext, y_ext + esp_inlay)
     pts_int = _pts_retangulo_arredondado(
-        BADGE_X_CENTRO, BADGE_Z_CENTRO, lx_b - 2.0 * esp_borda, az_b - 2.0 * esp_borda, max(0.7, r_canto - esp_borda), 8
+        BADGE_X_CENTRO, BADGE_Z_CENTRO, lx_b - 2.0 * esp_borda, az_b - 2.0 * esp_borda, max(0.5, r_canto - esp_borda), 8
     )
     miolo_borda = _extrudar_xz("Miolo_Borda_Temp", pts_int, y_ext - 0.5, y_ext + esp_inlay + 0.5)
     aplicar_booleana(badge_borda, miolo_borda, 'DIFFERENCE', rapido_manifold=True)
 
     # 4. 19C: Barrinha vermelha 100% PLANA (lado esquerdo da badge olhando de frente = -X!)
-    x_barra = BADGE_X_CENTRO - (lx_b / 2.0) + 4.4
-    pts_barra = _pts_retangulo_arredondado(x_barra, BADGE_Z_CENTRO, 2.6, az_b - 5.2, 0.65, 5)
+    x_barra = BADGE_X_CENTRO - (lx_b / 2.0) + 2.7
+    pts_barra = _pts_retangulo_arredondado(x_barra, BADGE_Z_CENTRO, 1.5, az_b - 3.6, 0.4, 5)
     badge_barra = _extrudar_xz("19C_Badge_Barrinha_Vermelha", pts_barra, y_ext, y_ext + esp_inlay)
 
-    # 5. 19D: Texto branco 100% PLANO em fonte TrueType suave (Segoe UI Bold, leitura direta em +X!)
-    x_c_txt = BADGE_X_CENTRO + 2.2
+    # 5. 19D: Texto branco 100% PLANO ALINHADO À ESQUERDA, sem dois pontos ("Made by" / "Eduardo Portilho")!
+    x_txt_esq = x_barra + 2.0
     txt_1 = _criar_texto_ttf_obj(
-        "Badge_Txt_1", "Made by:", 'XZ', x_c_txt, BADGE_Z_CENTRO + 2.9,
+        "Badge_Txt_1", "Made by", 'XZ', x_txt_esq, BADGE_Z_CENTRO + 1.85,
         y_ext, y_ext + esp_inlay,
-        alt_alvo_mm=2.6, escala_u=1.0, espelhar_u=False,
-        fontes=('segoeuib.ttf', 'arialbd.ttf'), espacamento=1.02, resolucao=6
+        alt_alvo_mm=1.85, escala_u=1.0, espelhar_u=False,
+        fontes=('segoeuib.ttf', 'arialbd.ttf'), espacamento=1.02, resolucao=6, alinhar_u='LEFT'
     )
     txt_2 = _criar_texto_ttf_obj(
-        "Badge_Txt_2", "Eduardo Portilho", 'XZ', x_c_txt, BADGE_Z_CENTRO - 2.6,
+        "Badge_Txt_2", "Eduardo Portilho", 'XZ', x_txt_esq, BADGE_Z_CENTRO - 1.55,
         y_ext, y_ext + esp_inlay,
-        alt_alvo_mm=3.5, escala_u=1.0, espelhar_u=False,
-        fontes=('segoeuib.ttf', 'arialbd.ttf'), espacamento=1.02, resolucao=6
+        alt_alvo_mm=2.45, escala_u=0.95, espelhar_u=False,
+        fontes=('segoeuib.ttf', 'arialbd.ttf'), espacamento=1.01, resolucao=6, alinhar_u='LEFT'
     )
     badge_texto = unir_objetos([txt_1, txt_2])
     badge_texto.name = "19D_Badge_Texto_Branco"
 
-    # Rebaixar 0.6 mm no fundo preto (19A) exatamente onde encaixam borda, barra e texto (zero z-fighting!)
-    cortes_inlay = []
+    # Rebaixar 0.65 mm no fundo preto (19A) SEQUENCIALMENTE para borda, barra e texto (zero faces coplanares!)
     for src_obj in (badge_borda, badge_barra, badge_texto):
         cp = src_obj.copy()
         cp.data = src_obj.data.copy()
@@ -861,11 +1292,11 @@ def criar_badge_assinatura_e_cavidade(painel_03a):
         for v in bm_c.verts:
             if v.co.y < y_ext + 0.15:
                 v.co.y = y_ext - 0.35
+            elif v.co.y > y_ext + esp_inlay - 0.15:
+                v.co.y = y_ext + esp_inlay + 0.06
         bm_c.to_mesh(cp.data)
         bm_c.free()
-        cortes_inlay.append(cp)
-
-    aplicar_booleana(badge_fundo, unir_objetos(cortes_inlay), 'DIFFERENCE')
+        aplicar_booleana(badge_fundo, cp, 'DIFFERENCE')
 
     # Materiais finais da badge plana (4 cores!)
     atribuir_cor(badge_fundo, "Mat_Gabinete_PETG_Preto",     (0.045, 0.048, 0.052, 1.0), roughness=0.42)
@@ -874,6 +1305,169 @@ def criar_badge_assinatura_e_cavidade(painel_03a):
     atribuir_cor(badge_texto, "Mat_Badge_Texto_Branco",      (0.95,  0.96,  0.97,  1.0), roughness=0.35)
 
     return [badge_fundo, badge_borda, badge_barra, badge_texto]
+
+
+# ==============================================================================
+# 4B. BADGE NEOFETCH DE SPECS DO PC (03A, CANTO INFERIOR ESQUERDO) — 4 CORES PLANAS!
+#     - 21A_Specs_Fundo_Preto (preto fosco, press-fit 2.0 mm em 03A)
+#     - 21B_Specs_Borda_Cinza (borda cinza 1.0 mm rente a Y = -152.0 mm)
+#     - 21C_Specs_Icones_Vermelhos (CPU chip, GPU card+fan, RAM stick, logo CachyOS!)
+#     - 21D_Specs_Texto_Branco ("i5-8250U", "MX130", "4GB RAM", "CachyOS")
+# ==============================================================================
+def criar_badge_neofetch_specs_e_cavidade(painel_03a):
+    y_ext = y_ext_frente  # -152.0 mm
+    r_canto = 1.4
+    esp_inlay = 0.6
+
+    def _extrudar_xz(nome, pts_xz, y_min_p, y_max_p):
+        bm = bmesh.new()
+        _adicionar_poligono_cheio_bm(bm, pts_xz, y_min_p, y_max_p, 'XZ')
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        mesh = bpy.data.meshes.new(nome + "_Mesh")
+        bm.to_mesh(mesh)
+        bm.free()
+        obj = bpy.data.objects.new(nome, mesh)
+        bpy.context.collection.objects.link(obj)
+        return obj
+
+    cx = SPECS_BADGE_X_CENTRO
+    cz = SPECS_BADGE_Z_CENTRO
+    lx_cav = SPECS_BADGE_LARG_X
+    az_cav = SPECS_BADGE_ALT_Z
+
+    # 1. Cavidade cega de 2.0 mm em 03A (canto inferior esquerdo)
+    pts_cav = _pts_retangulo_arredondado(cx, cz, lx_cav, az_cav, r_canto, 8)
+    cav = _extrudar_xz("Cav_Specs_Temp", pts_cav, y_ext - 0.4, y_ext + BADGE_PROF_CAV)
+    aplicar_booleana(painel_03a, cav, 'DIFFERENCE', rapido_manifold=True)
+
+    # 2. 21A: Fundo preto plano (recuado 0.04 mm p/ zero z-fighting na viewport)
+    lx_b = lx_cav - 2.0 * BADGE_FOLGA
+    az_b = az_cav - 2.0 * BADGE_FOLGA
+    pts_ext = _pts_retangulo_arredondado(cx, cz, lx_b, az_b, r_canto - 0.12, 8)
+    specs_fundo = _extrudar_xz("21A_Specs_Fundo_Preto", pts_ext, y_ext + 0.04, y_ext + BADGE_PROF_CAV)
+
+    # 3. 21B: Borda cinza plana (1.0 mm)
+    esp_borda = 1.0
+    specs_borda = _extrudar_xz("21B_Specs_Borda_Cinza", pts_ext, y_ext, y_ext + esp_inlay)
+    pts_int = _pts_retangulo_arredondado(
+        cx, cz, lx_b - 2.0 * esp_borda, az_b - 2.0 * esp_borda, max(0.5, r_canto - esp_borda), 8
+    )
+    miolo = _extrudar_xz("Miolo_Specs_Temp", pts_int, y_ext - 0.5, y_ext + esp_inlay + 0.5)
+    aplicar_booleana(specs_borda, miolo, 'DIFFERENCE', rapido_manifold=True)
+
+    # 4. 21C: 4 Ícones vetoriais compactos (vermelho — mesma paleta de 4 cores e tamanho 34.0 x 10.5 mm da badge 19!)
+    #    Padding 100% simétrico nas duas pontas (~1.3 mm esq/dir dentro da borda cinza [-61.85, -30.15])!
+    x_ic1 = cx - 13.30  # -59.30 mm
+    x_ic2 = cx +  2.15  # -43.85 mm
+    z_l1  = cz +  1.88  #  33.38 mm
+    z_l2  = cz -  1.88  #  29.62 mm
+    y0, y1 = y_ext, y_ext + esp_inlay
+
+    bm_ic = bmesh.new()
+
+    # 4.1 - Ícone CPU (i5-8250U): chip compacto + 8 pinos
+    _adicionar_faixa_polilinha_bm(bm_ic, _pts_retangulo_arredondado(x_ic1, z_l1, 1.38, 1.38, 0.20, 4), True, 0.36, y0, y1, 'XZ')
+    _adicionar_poligono_cheio_bm(bm_ic, _pts_retangulo_arredondado(x_ic1, z_l1, 0.54, 0.54, 0.10, 3), y0, y1, 'XZ')
+    for off in (-0.36, 0.36):
+        _adicionar_poligono_cheio_bm(bm_ic, _pts_retangulo_arredondado(x_ic1 + off, z_l1 + 1.12, 0.26, 0.42, 0.06, 2), y0, y1, 'XZ')
+        _adicionar_poligono_cheio_bm(bm_ic, _pts_retangulo_arredondado(x_ic1 + off, z_l1 - 1.12, 0.26, 0.42, 0.06, 2), y0, y1, 'XZ')
+        _adicionar_poligono_cheio_bm(bm_ic, _pts_retangulo_arredondado(x_ic1 - 1.12, z_l1 + off, 0.42, 0.26, 0.06, 2), y0, y1, 'XZ')
+        _adicionar_poligono_cheio_bm(bm_ic, _pts_retangulo_arredondado(x_ic1 + 1.12, z_l1 + off, 0.42, 0.26, 0.06, 2), y0, y1, 'XZ')
+
+    # 4.2 - Ícone GPU (MX130): placa de vídeo compacta (espelho lateral + 2 ventoinhas + PCIe!)
+    _adicionar_faixa_polilinha_bm(
+        bm_ic,
+        [(x_ic2 - 1.46, z_l1 + 0.94), (x_ic2 - 1.22, z_l1 + 0.94), (x_ic2 - 1.22, z_l1 - 0.94)],
+        False, 0.28, y0, y1, 'XZ'
+    )
+    _adicionar_faixa_polilinha_bm(
+        bm_ic, _pts_retangulo_arredondado(x_ic2 + 0.12, z_l1 + 0.09, 2.28, 1.36, 0.18, 4), True, 0.30, y0, y1, 'XZ'
+    )
+    for dx_fan in (-0.38, 0.62):
+        _adicionar_faixa_polilinha_bm(
+            bm_ic, _pts_arco(x_ic2 + dx_fan, z_l1 + 0.09, 0.38, 0.0, 360.0, 14)[:-1], True, 0.24, y0, y1, 'XZ'
+        )
+        _adicionar_poligono_cheio_bm(
+            bm_ic, _pts_arco(x_ic2 + dx_fan, z_l1 + 0.09, 0.14, 0.0, 360.0, 8)[:-1], y0, y1, 'XZ'
+        )
+    _adicionar_poligono_cheio_bm(
+        bm_ic, _pts_retangulo_arredondado(x_ic2 - 0.06, z_l1 - 0.86, 1.28, 0.24, 0.05, 2), y0, y1, 'XZ'
+    )
+
+    # 4.3 - Ícone RAM (4GB): pente DIMM horizontal compacto + 3 chips + contatos
+    _adicionar_faixa_polilinha_bm(bm_ic, _pts_retangulo_arredondado(x_ic1, z_l2 + 0.15, 2.48, 1.24, 0.20, 4), True, 0.34, y0, y1, 'XZ')
+    for dx_ch in (-0.66, 0.0, 0.66):
+        _adicionar_poligono_cheio_bm(bm_ic, _pts_retangulo_arredondado(x_ic1 + dx_ch, z_l2 + 0.15, 0.38, 0.50, 0.06, 2), y0, y1, 'XZ')
+    for dx_p in (-0.82, -0.32, 0.32, 0.82):
+        _adicionar_poligono_cheio_bm(bm_ic, _pts_retangulo_arredondado(x_ic1 + dx_p, z_l2 - 0.78, 0.28, 0.30, 0.05, 2), y0, y1, 'XZ')
+
+    # 4.4 - Ícone CachyOS: logo geométrico hexagonal aberto em "C" + 2 pontos
+    r_c = 0.94
+    pts_cachy = [
+        (x_ic2 + r_c * math.cos(math.radians(ang)), z_l2 + r_c * math.sin(math.radians(ang)))
+        for ang in (42.0, 90.0, 150.0, 210.0, 270.0, 318.0)
+    ]
+    _adicionar_faixa_polilinha_bm(bm_ic, pts_cachy, False, 0.44, y0, y1, 'XZ')
+    _adicionar_poligono_cheio_bm(bm_ic, _pts_arco(x_ic2 + 0.72, z_l2 + 0.24, 0.22, 0.0, 360.0, 10)[:-1], y0, y1, 'XZ')
+    _adicionar_poligono_cheio_bm(bm_ic, _pts_arco(x_ic2 + 0.94, z_l2 - 0.32, 0.17, 0.0, 360.0, 10)[:-1], y0, y1, 'XZ')
+
+    bmesh.ops.recalc_face_normals(bm_ic, faces=bm_ic.faces[:])
+    mesh_ic = bpy.data.meshes.new("21C_Specs_Icones_Vermelhos_Mesh")
+    bm_ic.to_mesh(mesh_ic)
+    bm_ic.free()
+    specs_icones = bpy.data.objects.new("21C_Specs_Icones_Vermelhos", mesh_ic)
+    bpy.context.collection.objects.link(specs_icones)
+
+    # 5. 21D: Textos brancos compactos alinhados à esquerda com padding simétrico (~1.4 mm nas duas pontas!)
+    x_t1 = x_ic1 + 2.00   # -57.30 mm
+    x_t2 = x_ic2 + 2.00   # -41.85 mm
+    specs_txts = [
+        _criar_texto_ttf_obj(
+            "Specs_Txt_CPU", "i5-8250U", 'XZ', x_t1, z_l1, y0, y1,
+            alt_alvo_mm=1.88, escala_u=0.95, espelhar_u=False,
+            fontes=('segoeuib.ttf', 'arialbd.ttf'), espacamento=1.01, resolucao=6, alinhar_u='LEFT'
+        ),
+        _criar_texto_ttf_obj(
+            "Specs_Txt_GPU", "MX130", 'XZ', x_t2, z_l1, y0, y1,
+            alt_alvo_mm=1.88, escala_u=0.96, espelhar_u=False,
+            fontes=('segoeuib.ttf', 'arialbd.ttf'), espacamento=1.01, resolucao=6, alinhar_u='LEFT'
+        ),
+        _criar_texto_ttf_obj(
+            "Specs_Txt_RAM", "4GB", 'XZ', x_t1, z_l2, y0, y1,
+            alt_alvo_mm=1.88, escala_u=0.96, espelhar_u=False,
+            fontes=('segoeuib.ttf', 'arialbd.ttf'), espacamento=1.01, resolucao=6, alinhar_u='LEFT'
+        ),
+        _criar_texto_ttf_obj(
+            "Specs_Txt_OS", "CachyOS", 'XZ', x_t2, z_l2 - 0.18, y0, y1,
+            alt_alvo_mm=2.34, escala_u=0.94, espelhar_u=False,
+            fontes=('segoeuib.ttf', 'arialbd.ttf'), espacamento=1.01, resolucao=6, alinhar_u='LEFT'
+        ),
+    ]
+    specs_texto = unir_objetos(specs_txts)
+    specs_texto.name = "21D_Specs_Texto_Branco"
+
+    # Rebaixar 0.65 mm no fundo preto (21A) sequencialmente para borda, ícones e texto
+    for src_obj in (specs_borda, specs_icones, specs_texto):
+        cp = src_obj.copy()
+        cp.data = src_obj.data.copy()
+        bpy.context.collection.objects.link(cp)
+        bm_c = bmesh.new()
+        bm_c.from_mesh(cp.data)
+        for v in bm_c.verts:
+            if v.co.y < y_ext + 0.15:
+                v.co.y = y_ext - 0.35
+            elif v.co.y > y_ext + esp_inlay - 0.15:
+                v.co.y = y_ext + esp_inlay + 0.06
+        bm_c.to_mesh(cp.data)
+        bm_c.free()
+        aplicar_booleana(specs_fundo, cp, 'DIFFERENCE')
+
+    atribuir_cor(specs_fundo,  "Mat_Gabinete_PETG_Preto",   (0.045, 0.048, 0.052, 1.0), roughness=0.42)
+    atribuir_cor(specs_borda,  "Mat_Badge_Borda_Cinza",     (0.45,  0.47,  0.51,  1.0), roughness=0.38)
+    atribuir_cor(specs_icones, "Mat_Tampa_Switch_Vermelha", (0.85,  0.08,  0.09,  1.0), roughness=0.35)
+    atribuir_cor(specs_texto,  "Mat_Badge_Texto_Branco",    (0.95,  0.96,  0.97,  1.0), roughness=0.35)
+
+    return [specs_fundo, specs_borda, specs_icones, specs_texto]
 
 
 # ==============================================================================

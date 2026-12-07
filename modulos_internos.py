@@ -26,7 +26,7 @@ from config import (
     LARG_CORRIGIDA_JACK_X, COMP_CORRIGIDO_JACK_Z, COMP_CORPO_L_ABAIXO_Z,
     PROF_DC_JACK_Y, ALT_ABINHA_DC_Z, DIAM_PLUG_L_FONTE,
     DIAM_BASE_STANDOFF, ALT_BASE_STANDOFF, DIAM_TOPO_STANDOFF,
-    ALT_TOPO_STANDOFF, DIAM_FURO_PARAFUSO, X_FACE_PCB,
+    ALT_TOPO_STANDOFF, DIAM_FURO_PARAFUSO, DIAM_ROSCA_M25, X_FACE_PCB,
     COORDENADAS_PARAFUSOS_PLACA, STANDOFFS_COM_COLARINHO,
     z_junta_base, z_junta_topo, z_corte_horiz,
     y_ext_frente, y_ext_tras, y_junta_tras,
@@ -38,7 +38,7 @@ from config import (
     y_parede_frente_suporte, y_face_ext_frente_fonte, z_furo_cabo,
 )
 from utils import (
-    unir_objetos, extrudar_perfil_2d_xz, aplicar_booleana,
+    unir_objetos, extrudar_perfil_2d_xz, extrudar_perfil_2d_yz, aplicar_booleana,
     criar_pino, criar_furo, criar_peca_borboleta_plana,
     criar_furo_parafuso_embutido_parede, criar_furo_rosca_m25,
     cortar_mesh_quadrado_parede, cortar_mesh_quadrado_total_fan,
@@ -138,87 +138,110 @@ def criar_suportes_fans_e_exaustor(
                 pinos_mold.append(criar_pino((px_p, py_p, z_junta_base), rot_z, orientar_em_y=True))
                 furos_map[painel_b].append(criar_furo((px_p, py_p, z_junta_base), rot_z, orientar_em_y=True))
 
-        # Travas elásticas Snap-Fit (Opção B!) em -X e +X: clicam sobre a borda de 25 mm da fan
-        # e travam as 2 ventoinhas inferiores mesmo se virar o gabinete de ponta-cabeça!
-        esp_haste_snap = 2.2
-        larg_haste_y   = 16.0
+        # 4 travas elásticas Snap-Fit nas bordas -Y e +Y (raiz apoiada até z_junta_base -> ZERO overhang p/ impressão 3D!):
+        # - Na borda central (Y ≈ 0): espessura 1.75 mm (fica 100% dentro da metade do painel, sem cruzar Y=0!)
+        #   e posições intercaladas em X ([-34,+18] vs [-18,+34]) para folga de dedo e ZERO colisão entre 09A e 09B!
+        # - Na borda externa (Y = ±122.2): espessura 2.0 mm, X = [-22,+22] (frente) e [-24,+18] (traseira, longe da fonte 07B)!
+        # - Folga mínima das pás giratórias (R=57 mm): >= 3.7 mm (em |X|=18 mm a borda da carcaça tem 5.9 mm; em |X|=34 mm tem 14.3 mm)!
+        larg_haste_x   = 14.0
         salto_garra    = 2.2
-        z_topo_fan_int = z_junta_base + ESP_FAN_120 + 0.35   # 45.35 mm (logo acima da borda de 25 mm da fan!)
-        z_topo_garra   = z_topo_fan_int + 3.0                # 48.35 mm (chanfro de entrada 45° p/ clicar fácil)
-        for sx in [-1.0, 1.0]:
-            x_face_int = X_CENTRO_FANS + sx * (VAO_ENCAIXE_FAN / 2.0)
-            x_face_ext = x_face_int + sx * esp_haste_snap
-            x_ponta_g  = x_face_int - sx * salto_garra
-            pts_snap_xz = [
-                (x_face_ext, z_junta_base + alt_colar_base - 1.5),
-                (x_face_int, z_junta_base + alt_colar_base - 1.5),
-                (x_face_int, z_topo_fan_int),
-                (x_ponta_g,  z_topo_fan_int),
-                (x_ponta_g,  z_topo_fan_int + 0.9),
-                (x_face_int, z_topo_garra),
-                (x_face_ext, z_topo_garra),
+        z_topo_fan_int = z_junta_base + ESP_FAN_120 + 0.35   # 45.35 mm (clica sobre a borda de 25 mm!)
+        z_topo_garra   = z_topo_fan_int + 3.0                # 48.35 mm (chanfro 45° de entrada)
+        eh_frente_b    = (cy_fan < 0.0)
+        for sy in [-1.0, 1.0]:
+            eh_borda_central = (eh_frente_b and sy > 0.0) or ((not eh_frente_b) and sy < 0.0)
+            esp_haste_snap = 1.75 if eh_borda_central else 2.0
+            if eh_borda_central:
+                dxs_snap = [-34.0, 18.0] if eh_frente_b else [-18.0, 34.0]
+            else:
+                dxs_snap = [-22.0, 22.0] if eh_frente_b else [-24.0, 18.0]
+            y_face_int = cy_fan + sy * (VAO_ENCAIXE_FAN / 2.0)
+            y_face_ext = y_face_int + sy * esp_haste_snap
+            y_ponta_g  = y_face_int - sy * salto_garra
+            pts_snap_yz = [
+                (y_face_ext, z_junta_base),
+                (y_face_int, z_junta_base),
+                (y_face_int, z_topo_fan_int),
+                (y_ponta_g,  z_topo_fan_int),
+                (y_ponta_g,  z_topo_fan_int + 0.9),
+                (y_face_int, z_topo_garra),
+                (y_face_ext, z_topo_garra),
             ]
-            if sx < 0:
-                pts_snap_xz.reverse()
-            pinos_mold.append(extrudar_perfil_2d_xz("Trava_SnapFit_Fan", pts_snap_xz, cy_fan, larg_haste_y))
+            if sy < 0:
+                pts_snap_yz.reverse()
+            for dx_s in dxs_snap:
+                pinos_mold.append(
+                    extrudar_perfil_2d_yz("Trava_SnapFit_Base", pts_snap_yz, X_CENTRO_FANS + dx_s, larg_haste_x)
+                )
 
         aplicar_booleana(mold_b, unir_objetos(pinos_mold), 'UNION')
         suportes_fan.append(mold_b)
 
-    vao_z_fan = ESP_FAN_120 + 0.6
-    alt_total_trilho = vao_z_fan + ESP_PAREDE_MOLDURA_FAN
+    # 2B. Molduras Leves com 4 Travas Elásticas Snap-Fit para as 2 Ventoinhas do Topo (09C e 09D)!
+    #     Mesma arquitetura modular sem cruzar Y=0 e raiz plana até z_junta_topo (imprime de ponta-cabeça sem suportes!)
+    z_colar_topo = z_junta_topo - (alt_colar_base / 2.0)
 
     for nome_tf, painel_t, lat_esq_sup, lat_dir_sup, cy_fan, dir_batente, lista_y_pinos in [
-        ("09C_Plataforma_Modular_Fan_Topo_Frontal",  topo_frontal,  lat_esq_sup_f, lat_dir_sup_f, CENTROS_Y_FANS[0], +1.0, Y_PINOS_ALINHADOS_FRENTE),
-        ("09D_Plataforma_Modular_Fan_Topo_Traseira", topo_traseiro, lat_esq_sup_t, lat_dir_sup_t, CENTROS_Y_FANS[1], -1.0, Y_PINOS_ALINHADOS_TRAS),
+        ("09C_Encaixe_SnapFit_Fan_Topo_Frontal",  topo_frontal,  lat_esq_sup_f, lat_dir_sup_f, CENTROS_Y_FANS[0], +1.0, Y_PINOS_ALINHADOS_FRENTE),
+        ("09D_Encaixe_SnapFit_Fan_Topo_Traseira", topo_traseiro, lat_esq_sup_t, lat_dir_sup_t, CENTROS_Y_FANS[1], -1.0, Y_PINOS_ALINHADOS_TRAS),
     ]:
         cortar_mesh_quadrado_total_fan(
-            painel_t, X_CENTRO_FANS, cy_fan, z_topo_c, tem_radiador_esq=(painel_t == topo_frontal)
+            painel_t, X_CENTRO_FANS, cy_fan, z_topo_c,
+            tem_radiador_esq=(painel_t == topo_frontal)
         )
 
-        comp_t = VAO_ENCAIXE_FAN + 1.2
-        pecas_t = []
-        for sinal_x in [-1.0, 1.0]:
-            x_par = X_CENTRO_FANS + sinal_x * x_parede_mold
-            z_par = z_junta_topo - (alt_total_trilho / 2.0)
-            bpy.ops.mesh.primitive_cube_add(size=1, location=(x_par, cy_fan, z_par))
-            pv = bpy.context.active_object
-            pv.scale = (ESP_PAREDE_MOLDURA_FAN, comp_t, alt_total_trilho)
-            pecas_t.append(pv)
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(X_CENTRO_FANS, cy_fan, z_colar_topo))
+        mold_t = bpy.context.active_object
+        mold_t.name = nome_tf
+        mold_t.scale = (larg_ext_mold_x, comp_ext_mold_y, alt_colar_base)
+        bpy.ops.object.transform_apply(scale=True)
 
-            x_aba = X_CENTRO_FANS + sinal_x * ((VAO_ENCAIXE_FAN / 2.0) - (ABA_APOIO_FAN / 2.0) + (ESP_PAREDE_MOLDURA_FAN / 2.0))
-            z_aba = z_junta_topo - vao_z_fan - (ESP_PAREDE_MOLDURA_FAN / 2.0)
-            bpy.ops.mesh.primitive_cube_add(size=1, location=(x_aba, cy_fan, z_aba))
-            pa = bpy.context.active_object
-            pa.scale = (ABA_APOIO_FAN + ESP_PAREDE_MOLDURA_FAN, comp_t, ESP_PAREDE_MOLDURA_FAN)
-            pecas_t.append(pa)
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(X_CENTRO_FANS, cy_fan, z_colar_topo))
+        vao_t = bpy.context.active_object
+        vao_t.scale = (VAO_ENCAIXE_FAN, VAO_ENCAIXE_FAN, alt_colar_base + 4.0)
+        aplicar_booleana(mold_t, vao_t, 'DIFFERENCE')
 
-            z_aba_sup = z_junta_topo - 1.5
-            bpy.ops.mesh.primitive_cube_add(size=1, location=(x_aba, cy_fan, z_aba_sup))
-            ps = bpy.context.active_object
-            ps.scale = (ABA_APOIO_FAN + ESP_PAREDE_MOLDURA_FAN, comp_t, 3.0)
-            pecas_t.append(ps)
-
-            x_junta_lat = x_junta_esq if sinal_x < 0 else x_junta_dir
-            lat_alvo = lat_esq_sup if sinal_x < 0 else lat_dir_sup
+        partes_t = []
+        for sx in [-1.0, 1.0]:
+            px_p = X_CENTRO_FANS + sx * x_parede_mold
             for py_p in lista_y_pinos:
-                pecas_t.append(criar_pino((x_aba, py_p, z_junta_topo), rot_z, orientar_em_y=True))
-                furos_map[painel_t].append(criar_furo((x_aba, py_p, z_junta_topo), rot_z, orientar_em_y=True))
+                partes_t.append(criar_pino((px_p, py_p, z_junta_topo), rot_z, orientar_em_y=True))
+                furos_map[painel_t].append(criar_furo((px_p, py_p, z_junta_topo), rot_z, orientar_em_y=True))
 
-                pecas_t.append(criar_pino((x_junta_lat, py_p, z_par), rot_x, orientar_em_y=True))
-                furos_map[lat_alvo].append(criar_furo((x_junta_lat, py_p, z_par), rot_x, orientar_em_y=True))
+        # 4 travas elásticas Snap-Fit nas bordas -Y e +Y (segura >4 kg de ponta-cabeça, ZERO colisão em Y=0!)
+        larg_haste_top  = 14.0
+        salto_garra_top = 2.2
+        z_base_fan_int  = z_junta_topo - ESP_FAN_120 - 0.35   # 198.65 mm
+        z_ponta_garra   = z_base_fan_int - 3.2                # 195.45 mm
+        eh_frente_t     = (cy_fan < 0.0)
+        for sy in [-1.0, 1.0]:
+            eh_borda_central = (eh_frente_t and sy > 0.0) or ((not eh_frente_t) and sy < 0.0)
+            esp_haste_top = 1.75 if eh_borda_central else 2.0
+            if eh_borda_central:
+                dxs_snap = [-34.0, 18.0] if eh_frente_t else [-18.0, 34.0]
+            else:
+                dxs_snap = [-22.0, 22.0] if eh_frente_t else [-24.0, 24.0]
+            y_face_int = cy_fan + sy * (VAO_ENCAIXE_FAN / 2.0)
+            y_face_ext = y_face_int + sy * esp_haste_top
+            y_ponta_g  = y_face_int - sy * salto_garra_top
+            pts_snap_top = [
+                (y_face_ext, z_junta_topo),
+                (y_face_ext, z_ponta_garra),
+                (y_face_int, z_ponta_garra),
+                (y_ponta_g,  z_base_fan_int - 0.9),
+                (y_ponta_g,  z_base_fan_int),
+                (y_face_int, z_base_fan_int),
+                (y_face_int, z_junta_topo),
+            ]
+            if sy < 0:
+                pts_snap_top.reverse()
+            for dx_s in dxs_snap:
+                partes_t.append(
+                    extrudar_perfil_2d_yz("Trava_SnapFit_Topo", pts_snap_top, X_CENTRO_FANS + dx_s, larg_haste_top)
+                )
 
-        y_bat = cy_fan + dir_batente * (comp_t / 2.0)
-        bpy.ops.mesh.primitive_cube_add(
-            size=1, location=(X_CENTRO_FANS, y_bat, z_junta_topo - (alt_total_trilho / 2.0))
-        )
-        bat = bpy.context.active_object
-        bat.scale = (larg_ext_mold_x, 1.4, alt_total_trilho)
-        pecas_t.append(bat)
-
-        trilho_mod = unir_objetos(pecas_t)
-        trilho_mod.name = nome_tf
-        suportes_fan.append(trilho_mod)
+        aplicar_booleana(mold_t, unir_objetos(partes_t), 'UNION')
+        suportes_fan.append(mold_t)
 
     # Grelha de exaustão dedicada do radiador no topo frontal (02A):
     # Estendida na frente até iy_rad = -11 para alinhar 100% com a frente do mesh da ventoinha!
@@ -237,81 +260,67 @@ def criar_suportes_fans_e_exaustor(
 
 
 # ==============================================================================
-# 2B. SUPORTES REMOVÍVEIS NO TOPO PARA 2 CONTROLES DE XBOX (20A e 20B)
-#     - Encaixam nas bordas sólidas laterais do topo (X = ±60 mm, fora dos meshes!)
-#     - Elevam os controles 14 mm acima do topo mantendo passagem lateral de ar
-#     - Ficam 100% livres do módulo USB/Power (frente) e do Switch (trás)!
+# 2B. SUPORTES LATERAIS COMPACTOS P/ 2 CONTROLES XBOX 360 / SERIES (20A e 20B)
+#     - Fixados na Lateral Esquerda externa (05C e 05D, em Y = ±80 mm, Z = 172 mm)
+#     - 2 ganchos minimalistas em "U" aberto com 26 mm de folga livre p/ o pack de pilhas do Xbox 360!
+#     - Parafusados por fora com 2x M2.5 x 7 mm em rosca cega de 4 mm (ZERO invasão interna!)
 # ==============================================================================
-def criar_suportes_controles_xbox_topo(topo_frontal, topo_traseiro, furos_map):
-    z_topo_ext = z_junta_topo + ESP_PAREDE  # 230.0 mm
+def criar_suportes_controles_xbox_lateral(lat_esq_sup_f, lat_esq_sup_t, furos_map):
+    x_ext_esq = -LARGURA_X / 2.0  # -70.0 mm
+    z_sup = 172.0
     suportes = []
 
-    for nome_sup, painel_topo, cy_ctrl in [
-        ("20A_Suporte_Controle_Xbox_Frente", topo_frontal,  -58.0),
-        ("20B_Suporte_Controle_Xbox_Tras",   topo_traseiro,  58.0),
+    # Perfil em XZ de cada braço de gancho: placa base (4.0 mm) + braço saindo 34 mm p/ -X
+    # com cavidade curva suave (26 mm de afastamento da parede -> cabe o pack de pilhas do Xbox 360 com folga!)
+    pts_braco_xz = [
+        (x_ext_esq,        z_sup - 11.0),
+        (x_ext_esq - 4.0,  z_sup - 11.0),
+        (x_ext_esq - 10.0, z_sup - 6.0),
+        (x_ext_esq - 34.0, z_sup - 4.0),
+        (x_ext_esq - 38.0, z_sup + 2.0),
+        (x_ext_esq - 38.0, z_sup + 10.5),
+        (x_ext_esq - 34.0, z_sup + 11.5),
+        (x_ext_esq - 31.5, z_sup + 9.0),
+        (x_ext_esq - 31.0, z_sup + 2.5),
+        (x_ext_esq - 22.0, z_sup + 1.5),
+        (x_ext_esq - 16.0, z_sup + 4.0),
+        (x_ext_esq - 4.0,  z_sup + 5.0),
+        (x_ext_esq - 4.0,  z_sup + 11.0),
+        (x_ext_esq,        z_sup + 11.0),
+    ]
+
+    for nome_sup, painel_lat, cy_ctrl in [
+        ("20A_Suporte_Lateral_Controle_Xbox360_Frente", lat_esq_sup_f, -80.0),
+        ("20B_Suporte_Lateral_Controle_Xbox360_Tras",   lat_esq_sup_t,  80.0),
     ]:
-        # Perfil 2D em XZ formando ponte elevada (14 mm livres sobre o mesh e grelha do radiador!)
-        # Pés posicionados em X = ±63.25 mm (fora da grelha do radiador em -59 mm e do chanfro em ±68 mm!)
-        pts_ponte_xz = [
-            (-66.5, z_topo_ext),
-            (-60.0, z_topo_ext),
-            (-60.0, z_topo_ext + 14.0),
-            (-26.0, z_topo_ext + 14.0),
-            (-20.0, z_topo_ext + 18.0),
-            ( 20.0, z_topo_ext + 18.0),
-            ( 26.0, z_topo_ext + 14.0),
-            ( 60.0, z_topo_ext + 14.0),
-            ( 60.0, z_topo_ext),
-            ( 66.5, z_topo_ext),
-            ( 66.5, z_topo_ext + 32.0),
-            ( 60.5, z_topo_ext + 32.0),
-            ( 54.0, z_topo_ext + 22.0),
-            ( 34.0, z_topo_ext + 22.0),
-            ( 24.0, z_topo_ext + 27.0),
-            (-24.0, z_topo_ext + 27.0),
-            (-34.0, z_topo_ext + 22.0),
-            (-54.0, z_topo_ext + 22.0),
-            (-60.5, z_topo_ext + 32.0),
-            (-66.5, z_topo_ext + 32.0),
-        ]
-        # Dois arcos paralelos (frontal em cy - 18 e traseiro mais alto em cy + 20) unidos por 2 travessas laterais!
-        arco_frente = extrudar_perfil_2d_xz("Xbox_Arco_F", pts_ponte_xz, cy_ctrl - 18.0, 7.0)
+        # Placa traseira discreta (4.0 x 68.0 x 22.0 mm) ligando os 2 ganchos espaçados em Y = cy ± 28 mm
+        # (56 mm entre centros -> segura os dois ombros internos dos punhos do Xbox 360 / One / Series!)
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(x_ext_esq - 2.0, cy_ctrl, z_sup))
+        sup_obj = bpy.context.active_object
+        sup_obj.name = nome_sup
+        sup_obj.scale = (4.0, 68.0, 22.0)
+        bpy.ops.object.transform_apply(scale=True)
 
-        # Arco traseiro 8 mm mais alto nas pontas p/ apoiar os gatilhos (LT/RT) e manter inclinação confortável!
-        pts_tras_xz = [
-            (px, pz + (8.0 if pz > z_topo_ext + 20.0 else 0.0)) for px, pz in pts_ponte_xz
-        ]
-        arco_tras = extrudar_perfil_2d_xz("Xbox_Arco_T", pts_tras_xz, cy_ctrl + 20.0, 7.0)
+        # 2 ganchos suaves nas pontas (espessura 8.0 mm cada -> super fino, elegante e resistente!)
+        for dy_g in [-28.0, 28.0]:
+            braco = extrudar_perfil_2d_xz("Gancho_Xbox360", pts_braco_xz, cy_ctrl + dy_g, 8.0)
+            aplicar_booleana(sup_obj, braco, 'UNION')
 
-        partes = [arco_frente, arco_tras]
-
-        # Duas bases longitudinais nos trilhos sólidos (X = ±63.25 mm) ligando frente e trás + pinos removíveis!
-        for sx in [-1.0, 1.0]:
-            x_tr = sx * 63.25
-            bpy.ops.mesh.primitive_cube_add(size=1, location=(x_tr, cy_ctrl + 1.0, z_topo_ext + 3.0))
-            tr = bpy.context.active_object
-            tr.scale = (6.5, 46.0, 6.0)
-            bpy.ops.object.transform_apply(scale=True)
-            partes.append(tr)
-
-            # 2 pinos discretos por suporte (em X = ±63.25, Y = cy_ctrl + 1.0) p/ encaixar firme e remover quando quiser!
-            partes.append(criar_pino((x_tr, cy_ctrl + 1.0, z_topo_ext), rot_z, orientar_em_y=True, larg_custom=7.0))
-            furos_map[painel_topo].append(
-                criar_furo((x_tr, cy_ctrl + 1.0, z_topo_ext), rot_z, orientar_em_y=True, larg_custom=7.0)
+        # 2 furos passantes escareados (em Y = cy ± 14 mm) para 2x M2.5 x 7 mm entrando 3.8 mm cegos em 05C/05D!
+        # (Não vara para o lado interno da parede de 6.0 mm -> ZERO colisão com placa-mãe ou blower!)
+        for dy_p in [-14.0, 14.0]:
+            py_p = cy_ctrl + dy_p
+            # Furo passante Ø 2.9 mm na base de 4 mm do gancho (parafuso entra 3 mm + 4 mm de rosca em 05C/D!)
+            bpy.ops.mesh.primitive_cylinder_add(
+                vertices=28, radius=2.9 / 2.0, depth=10.0,
+                location=(x_ext_esq - 2.0, py_p, z_sup), rotation=(0.0, math.pi / 2.0, 0.0)
+            )
+            aplicar_booleana(sup_obj, bpy.context.active_object, 'DIFFERENCE')
+            furos_map[painel_lat].append(
+                criar_furo_rosca_m25((x_ext_esq, py_p, z_sup), 'X', +1.0, prof=4.0)
             )
 
-        # Aba frontal discreta de retenção (impede o controle de escorregar p/ frente!)
-        bpy.ops.mesh.primitive_cube_add(size=1, location=(0.0, cy_ctrl - 22.5, z_topo_ext + 26.5))
-        aba_f = bpy.context.active_object
-        aba_f.scale = (44.0, 3.2, 8.0)
-        bpy.ops.object.transform_apply(scale=True)
-        partes.append(aba_f)
-
-        sup_final = partes[0]
-        sup_final.name = nome_sup
-        for p in partes[1:]:
-            aplicar_booleana(sup_final, p, 'UNION')
-        suportes.append(sup_final)
+        suportes.append(sup_obj)
 
     return suportes
 
@@ -557,54 +566,71 @@ def criar_prendedor_fio_42mm_modular(nome, x_face_dir, y_pos, z_pos, painel_lat_
 
 
 # ==============================================================================
-# 5. STANDOFFS FÊMEA DA PLACA-MÃE (4 PONTOS CALIBRADOS: P1, P2, P5, P6)
+# 5. STANDOFFS FÊMEA DA PLACA-MÃE FUNDIDOS MONOLITICAMENTE EM 05A..05D (P1, P2, P5, P6)
+#    - Crescem retos p/ +X a partir da face interna plana (ZERO suportes, ZERO encaixe solto!)
+#    - Base com reforço cônico suave (Ø 6.8 -> 5.5 mm em 1.0 mm) p/ máxima resistência no PETG
+#    - Rosca Ø 2.0 mm em P1/P2 (M2 x 4 mm) e Ø 2.2 mm em P5/P6 (M2.5 x 5 mm)
 # ==============================================================================
-def criar_standoffs_placa_mae(lat_esq_inf_f, lat_esq_inf_t, lat_esq_sup_f, lat_esq_sup_t, furos_map):
-    standoffs = []
+def criar_standoffs_placa_mae(lat_esq_inf_f, lat_esq_inf_t, lat_esq_sup_f, lat_esq_sup_t, pinos_map, furos_map):
     for codigo_p, (yp, zp) in COORDENADAS_PARAFUSOS_PLACA.items():
-        nome = f"12_{codigo_p}_Suporte_Parafuso_Placa"
         tem_colarinho = codigo_p in STANDOFFS_COM_COLARINHO
-        x_c_base = x_junta_esq + (ALT_BASE_STANDOFF / 2.0)
-
-        partes = []
-        bpy.ops.mesh.primitive_cylinder_add(
-            vertices=32, radius=DIAM_BASE_STANDOFF / 2.0, depth=ALT_BASE_STANDOFF,
-            location=(x_c_base, yp, zp), rotation=(0.0, math.pi / 2.0, 0.0)
-        )
-        partes.append(bpy.context.active_object)
-
-        if tem_colarinho:
-            x_c_topo = X_FACE_PCB + (ALT_TOPO_STANDOFF / 2.0)
-            bpy.ops.mesh.primitive_cylinder_add(
-                vertices=32, radius=DIAM_TOPO_STANDOFF / 2.0, depth=ALT_TOPO_STANDOFF,
-                location=(x_c_topo, yp, zp), rotation=(0.0, math.pi / 2.0, 0.0)
-            )
-            partes.append(bpy.context.active_object)
-
-        partes.append(criar_pino((x_junta_esq, yp, zp), rot_x, orientar_em_y=False, larg_custom=3.8))
-
-        st_obj = unir_objetos(partes)
-        st_obj.name = nome
-
-        alt_topo_real = ALT_TOPO_STANDOFF if tem_colarinho else 0.0
-        prof_rosca = ALT_BASE_STANDOFF + alt_topo_real - 0.8
-        bpy.ops.mesh.primitive_cylinder_add(
-            vertices=28, radius=DIAM_FURO_PARAFUSO / 2.0, depth=prof_rosca + 1.0,
-            location=(X_FACE_PCB + alt_topo_real - (prof_rosca / 2.0) + 0.5, yp, zp),
-            rotation=(0.0, math.pi / 2.0, 0.0)
-        )
-        furo_rosca = bpy.context.active_object
-        aplicar_booleana(st_obj, furo_rosca, 'DIFFERENCE')
-
         if yp < Y_CORTE_UNICO:
             painel_alvo = lat_esq_inf_f if zp < z_corte_horiz else lat_esq_sup_f
         else:
             painel_alvo = lat_esq_inf_t if zp < z_corte_horiz else lat_esq_sup_t
-        furos_map[painel_alvo].append(
-            criar_furo((x_junta_esq, yp, zp), rot_x, orientar_em_y=False, larg_custom=3.8)
+
+        # Corpo sólido em peça única (entra 1.0 mm na parede 05A..D + reforço cônico + corpo 4.5 mm + colarinho opcional)
+        r_base = DIAM_BASE_STANDOFF / 2.0
+        r_raiz = r_base + 0.65  # Ø 6.8 mm na raiz contra a parede (reforço anti-cisalhamento)
+        r_topo = DIAM_TOPO_STANDOFF / 2.0
+        perfil_x_r = [
+            (x_junta_esq - 1.0, r_raiz),
+            (x_junta_esq,       r_raiz),
+            (x_junta_esq + 1.0, r_base),
+            (X_FACE_PCB,        r_base),
+        ]
+        if tem_colarinho:
+            perfil_x_r.extend([
+                (X_FACE_PCB,                     r_topo),
+                (X_FACE_PCB + ALT_TOPO_STANDOFF, r_topo),
+            ])
+
+        bm = bmesh.new()
+        segs = 32
+        aneis = []
+        for x_val, r_val in perfil_x_r:
+            anel = []
+            for i in range(segs):
+                ang = 2.0 * math.pi * i / segs
+                anel.append(bm.verts.new((x_val, yp + r_val * math.cos(ang), zp + r_val * math.sin(ang))))
+            aneis.append(anel)
+        for j in range(len(aneis) - 1):
+            a0, a1 = aneis[j], aneis[j + 1]
+            for i in range(segs):
+                ni = (i + 1) % segs
+                bm.faces.new((a0[i], a0[ni], a1[ni], a1[i]))
+        bm.faces.new(list(reversed(aneis[0])))
+        bm.faces.new(aneis[-1])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        mesh_st = bpy.data.meshes.new(f"Standoff_Monolitico_{codigo_p}_Mesh")
+        bm.to_mesh(mesh_st)
+        bm.free()
+        st_obj = bpy.data.objects.new(f"Standoff_Monolitico_{codigo_p}", mesh_st)
+        bpy.context.collection.objects.link(st_obj)
+        pinos_map[painel_alvo].append(st_obj)
+
+        # Furo de rosca direta em PETG (entra 1.0 mm na parede de 6.0 mm -> 5.0 mm intactos por fora!)
+        alt_topo_real = ALT_TOPO_STANDOFF if tem_colarinho else 0.0
+        prof_rosca = ALT_BASE_STANDOFF + alt_topo_real + 1.0
+        diam_rosca_st = DIAM_ROSCA_M25 if tem_colarinho else DIAM_FURO_PARAFUSO  # M2.5 em P5/P6, M2.0 em P1/P2!
+        bpy.ops.mesh.primitive_cylinder_add(
+            vertices=28, radius=diam_rosca_st / 2.0, depth=prof_rosca + 1.0,
+            location=(X_FACE_PCB + alt_topo_real - (prof_rosca / 2.0) + 0.5, yp, zp),
+            rotation=(0.0, math.pi / 2.0, 0.0)
         )
-        standoffs.append(st_obj)
-    return standoffs
+        furos_map[painel_alvo].append(bpy.context.active_object)
+
+    return []
 
 
 # ==============================================================================

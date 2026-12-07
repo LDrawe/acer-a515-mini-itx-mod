@@ -607,15 +607,14 @@ def construir_espelho_traseiro_io(nome, incluir_linguetas=True):
     aplicar_booleana(casinha_ext, alivio_con_placa_rj, 'DIFFERENCE')
     aplicar_booleana(espelho, casinha_ext, 'UNION')
 
-    # Cortes das 5 portas (RJ45, USB-C, HDMI, USB 3.0, SD Card) + Rasgo contínuo do PCB
+    # Cortes das 4 portas reais da placa A315-53 (RJ45, HDMI, USB 3.0, SD Card — sem USB-C!) + Rasgo contínuo do PCB
     prof_corte = ESP_PAREDE * 4.5
     prof_tunel_rj = y_ext_tras - y_frente_casinha_rj - 1.2
     y_c_tunel_rj  = y_ext_tras - (prof_tunel_rj / 2.0)
 
-    # Aplicar os cortes das portas e alívios internos
+    # Aplicar os cortes das portas e alívios internos (centros originais 100% preservados!)
     for cortador in [
         cortar_rj45_corrigido(X_FACE_PCB, y_c_tunel_rj, z_rj45_real, prof_tunel_rj + 0.4),
-        cortar_usbc_exato(X_FACE_PCB, y_tras_c, z_usbc_real, prof_corte),
         cortar_hdmi_afundado_exato(X_FACE_PCB, y_tras_c, z_hdmi_real, prof_corte),
         cortar_usb3_afundado_exato(X_FACE_PCB, y_tras_c, z_usb3_real, prof_corte),
         cortar_sdcard_3mm_exato(X_FACE_PCB, y_tras_c, z_sd_real, prof_corte),
@@ -627,11 +626,6 @@ def construir_espelho_traseiro_io(nome, incluir_linguetas=True):
     rel_rj = bpy.context.active_object
     rel_rj.scale = (8.4, 3.8, COMP_CARCACA_RJ45 + 3.0)   # 3.7 mm prof. interna x 19.0 x 8.4 mm
     aplicar_booleana(espelho, rel_rj, 'DIFFERENCE')
-
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(X_FACE_PCB - 2.2, y_junta_tras + 1.7, z_usbc_real))
-    rel_uc = bpy.context.active_object
-    rel_uc.scale = (6.2, 3.6, ALT_USBC + 3.6)           # 3.5 mm prof. interna x 13.4 x 6.2 mm
-    aplicar_booleana(espelho, rel_uc, 'DIFFERENCE')
 
     z_ini_degrau = 124.0
     z_fim_degrau = z_base_pcb_real - 6.0  # 41.0 mm

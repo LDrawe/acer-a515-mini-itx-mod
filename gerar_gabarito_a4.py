@@ -83,8 +83,8 @@ def draw_text_board(cmds, d_mm, z_mm, text, size_pt=7.0, dx_mm=0.0, dy_mm=0.0, r
 def construir_conteudo_pdf():
     cmds = []
 
-    # 1. Sub-grade de 5 mm em todo o plano cartesiano
-    cmds.append("q 0.22 w 0.87 0.87 0.87 RG [] 0 d")
+    # 1. Sub-grade de 5 mm em todo o plano cartesiano (quadrados exatos de 5 x 5 mm!)
+    cmds.append("q 0.20 w 0.89 0.89 0.89 RG [] 0 d")
     for d in range(D_MIN, D_MAX + 1, 5):
         if d % 10 != 0:
             draw_line(cmds, d, Z_MIN, d, Z_MAX)
@@ -93,8 +93,8 @@ def construir_conteudo_pdf():
             draw_line(cmds, D_MIN, z, D_MAX, z)
     cmds.append("Q")
 
-    # 2. Micro-grade de 1 mm (quadrado 16 x 16 mm) em volta de cada um dos 4 furos (P1, P2, P5, P6)
-    cmds.append("q 0.14 w 0.86 0.86 0.92 RG [] 0 d")
+    # 2. Micro-grade suave de 1 mm (quadrado 16 x 16 mm) em volta de P1, P2, P5, P6
+    cmds.append("q 0.12 w 0.91 0.91 0.94 RG [] 0 d")
     for cod, (yp, zp) in config.COORDENADAS_PARAFUSOS_PLACA.items():
         dc = config.y_borda_dir_pcb - yp
         zc = zp - config.z_base_pcb_real
@@ -106,11 +106,11 @@ def construir_conteudo_pdf():
             draw_line(cmds, d0, z, d1, z)
     cmds.append("Q")
 
-    # 3. Grade principal de 10 mm (1 cm) no plano cartesiano
-    cmds.append("q 0.45 w 0.72 0.72 0.72 RG [] 0 d")
+    # 3. Grade principal de 10 mm (1 cm) — múltiplos exatos de 10 nos dois eixos!
+    cmds.append("q 0.42 w 0.74 0.74 0.74 RG [] 0 d")
     for d in range(D_MIN, D_MAX + 1, 10):
         draw_line(cmds, d, Z_MIN, d, Z_MAX)
-    for z in range(Z_MIN, Z_MAX + 1, 10):
+    for z in range(-10, Z_MAX + 1, 10):
         draw_line(cmds, D_MIN, z, D_MAX, z)
     cmds.append("Q")
 
@@ -169,10 +169,9 @@ def construir_conteudo_pdf():
         cmds.append(f"{px:.3f} {py:.3f} l")
     cmds.append("h S Q")
 
-    # 6. Marcação das 5 portas traseiras sobre a linha X = 0 (RJ45, USB-C, HDMI, USB 3.0, SD Card)
+    # 6. Marcação das 4 portas traseiras reais sobre a linha X = 0 (RJ45, HDMI, USB 3.0, SD Card — sem USB-C)
     portas_io = [
         ("RJ45",  config.z_rj45_real - config.z_base_pcb_real, config.COMP_CARCACA_RJ45),
-        ("USB-C", config.z_usbc_real - config.z_base_pcb_real, config.ALT_USBC),
         ("HDMI",  config.z_hdmi_real - config.z_base_pcb_real, config.ALT_HDMI),
         ("USB3",  config.z_usb3_real - config.z_base_pcb_real, config.ALT_USB3),
         ("SD",    config.z_sd_real   - config.z_base_pcb_real, config.ALT_SD_NOMINAL),
@@ -184,29 +183,29 @@ def construir_conteudo_pdf():
     for nome_p, zc_p, alt_p in portas_io:
         draw_text_board(cmds, -5.5, zc_p, nome_p, size_pt=6.2, dx_mm=0.5, dy_mm=-0.8, rgb=(0.1, 0.1, 0.1))
 
-    # 7. Os 4 furos de fixação da placa-mãe (P1, P2, P5, P6) com mira + círculo real + base standoff
+    # 7. Os 4 furos de fixação da placa-mãe (P1, P2, P5, P6) — limpos por dentro p/ marcar com lápis!
     for cod, (yp, zp) in config.COORDENADAS_PARAFUSOS_PLACA.items():
         dc = config.y_borda_dir_pcb - yp
         zc = zp - config.z_base_pcb_real
         diam_furo_pcb = 4.0 if cod in config.STANDOFFS_COM_COLARINHO else 3.0
+        r_furo = diam_furo_pcb / 2.0
 
-        # Base do standoff (Ø 5.5 mm tracejado)
-        cmds.append("q 0.55 w 0.85 0.35 0.05 RG [2 1.5] 0 d")
-        draw_circle_board(cmds, dc, zc, config.DIAM_BASE_STANDOFF / 2.0)
+        # Círculo fino do furo real + 4 tracinhos externos (centro 100% livre/branco para ponto de lápis!)
+        cmds.append("q 0.75 w 0.85 0.08 0.08 RG [] 0 d")
+        draw_circle_board(cmds, dc, zc, r_furo)
+        tick_in = r_furo + 0.8
+        tick_out = r_furo + 3.2
+        draw_line(cmds, dc - tick_out, zc, dc - tick_in, zc)
+        draw_line(cmds, dc + tick_in,  zc, dc + tick_out, zc)
+        draw_line(cmds, dc, zc - tick_out, dc, zc - tick_in)
+        draw_line(cmds, dc, zc + tick_in,  dc, zc + tick_out)
         cmds.append("Q")
 
-        # Furo real na placa (Ø 3.0 mm em P1/P2, Ø 4.0 mm em P5/P6) + cruz de mira no centro exato
-        cmds.append("q 0.90 w 0.85 0.05 0.05 RG [] 0 d")
-        draw_circle_board(cmds, dc, zc, diam_furo_pcb / 2.0)
-        draw_line(cmds, dc - 5.5, zc, dc + 5.5, zc)
-        draw_line(cmds, dc, zc - 5.5, dc, zc + 5.5)
-        cmds.append("Q")
-
-        # Rótulo com coordenada exata (mm)
-        dy_lbl = 5.0 if zc > 80.0 else 5.5
-        dx_lbl = -16.0 if cod in ("P1", "P2") else 4.5
-        label = f"{cod} ({dc:.1f}, {zc:.1f}) D={diam_furo_pcb:.0f}mm"
-        draw_text_board(cmds, dc, zc, label, size_pt=7.2, dx_mm=dx_lbl, dy_mm=dy_lbl, rgb=(0.75, 0.05, 0.05))
+        # Rótulo afastado (fora da zona de marcação)
+        dy_lbl = 8.5 if zc < 130.0 else -11.0
+        dx_lbl = -15.0 if cod in ("P1", "P2") else 6.0
+        label = f"{cod} ({dc:.1f}, {zc:.1f})"
+        draw_text_board(cmds, dc, zc, label, size_pt=7.0, dx_mm=dx_lbl, dy_mm=dy_lbl, rgb=(0.75, 0.08, 0.08))
 
     # 8. Cabeçalho e instruções de conferência de escala
     draw_text_pt(

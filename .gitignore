@@ -4,3 +4,5 @@ __pycache__/
 *.blend1
 *.blend2
 *.stl
+stl_impressao/
+assets_arte/

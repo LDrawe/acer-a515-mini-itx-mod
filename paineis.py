@@ -321,29 +321,29 @@ def aplicar_espigas_e_cavidades_borboleta(paineis_dict, paineis_lista, pinos_map
             furos_map[traseiro_sup].append(criar_furo((x_c, y_junta_tras, pz_sup), rot_y, orientar_em_y=True))
 
     # 2. Cavidades Cegas das 16 Travas Borboleta (3.2 mm de profundidade na face interna)
-    # 2.1 - Base (01A + 01B) na junta Y = 0.0, face interna Z = z_junta_base (20.0 mm), entra p/ -Z
-    for px_b in [-16.0, 16.0]:
+    # 2.1 - Base (01A + 01B) na junta Y = 0.0, afastadas em X = ±50.0 mm p/ rigidez máxima nas bordas!
+    for px_b in [-50.0, 50.0]:
         for p_base in [base_frontal, base_traseira]:
             furos_map[p_base].append(
                 criar_cavidade_borboleta((px_b, Y_CORTE_UNICO, z_junta_base), 'XY', 'Y', -1.0)
             )
 
-    # 2.2 - Topo (02A + 02B) na junta Y = 0.0, face interna Z = z_junta_topo (224.0 mm), entra p/ +Z
-    for px_t in [-16.0, 16.0]:
+    # 2.2 - Topo (02A + 02B) na junta Y = 0.0, afastadas em X = ±50.0 mm
+    for px_t in [-50.0, 50.0]:
         for p_topo in [topo_frontal, topo_traseiro]:
             furos_map[p_topo].append(
                 criar_cavidade_borboleta((px_t, Y_CORTE_UNICO, z_junta_topo), 'XY', 'Y', +1.0)
             )
 
-    # 2.3 - Frontal (03A + 03B) na junta Z = 122.0, face interna Y = y_junta_frente (-146.0 mm), entra p/ -Y
-    for px_f in [-16.0, 16.0]:
+    # 2.3 - Frontal (03A + 03B) na junta Z = 122.0, afastadas em X = ±50.0 mm (bem longe do Step-Down!)
+    for px_f in [-50.0, 50.0]:
         for p_front in [frontal_inf, frontal_sup]:
             furos_map[p_front].append(
                 criar_cavidade_borboleta((px_f, y_junta_frente, z_corte_horiz), 'XZ', 'Z', -1.0)
             )
 
-    # 2.4 - Traseiro (04A + 04B) na junta Z = 122.0, face interna Y = y_junta_tras (+146.0 mm), entra p/ +Y
-    for px_tr in [-12.0, 16.0]:
+    # 2.4 - Traseiro (04A + 04B) na junta Z = 122.0, em X = -20.0 (livre do espelho 11) e X = +50.0 mm!
+    for px_tr in [-20.0, 50.0]:
         for p_tras in [traseiro_inf, traseiro_sup]:
             furos_map[p_tras].append(
                 criar_cavidade_borboleta((px_tr, y_junta_tras, z_corte_horiz), 'XZ', 'Z', +1.0)

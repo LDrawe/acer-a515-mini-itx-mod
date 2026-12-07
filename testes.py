@@ -18,7 +18,7 @@ from config import (
     LARGURA_FONTE_X, ALTURA_FONTE_Z,
     COMP_STEPDOWN_Y, ALT_STEPDOWN_Z,
     DIAM_BASE_STANDOFF, ALT_BASE_STANDOFF, DIAM_TOPO_STANDOFF,
-    ALT_TOPO_STANDOFF, DIAM_FURO_PARAFUSO,
+    ALT_TOPO_STANDOFF, DIAM_FURO_PARAFUSO, DIAM_ROSCA_M25,
     COORDENADAS_PARAFUSOS_PLACA, STANDOFFS_COM_COLARINHO,
     y_p6, z_base_pcb_real, y_ext_tras,
     X_INI_MOD_TOPO, X_FIM_MOD_TOPO,
@@ -235,8 +235,9 @@ def criar_pecas_de_teste():
             partes_grafo.append(bpy.context.active_object)
 
         alt_f = ALT_BASE_STANDOFF + (ALT_TOPO_STANDOFF if tem_colarinho else 0.0)
+        diam_f = DIAM_ROSCA_M25 if tem_colarinho else DIAM_FURO_PARAFUSO
         bpy.ops.mesh.primitive_cylinder_add(
-            vertices=28, radius=DIAM_FURO_PARAFUSO / 2.0, depth=alt_f + 2.0,
+            vertices=28, radius=diam_f / 2.0, depth=alt_f + 2.0,
             location=(gx, gy, alt_f / 2.0)
         )
         furos_grafo.append(bpy.context.active_object)

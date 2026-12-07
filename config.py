@@ -84,20 +84,26 @@ Z_STEPDOWN      = 148.0         # Entre os dois meshes frontais, livre das borbo
 JANELA_VISOR_SD_X = 36.0        # Mostra os dois visores de 7 segmentos (2481BS-2) escondendo os conectores brancos JST
 JANELA_VISOR_SD_Z = 20.5
 
-# 7D. Acabamento Estético: Nome, Estilo de Arte, Chanfros Externos e Badge Plana
-NOME_PROJETO        = "EMP Mk1" # Nome gravado na frente (03A) e na assinatura lateral
-ESTILO_ARTE_EXTERNA = "GTA6"    # Opções: "GTA6" (Vice City Sunset + VI + Palmeiras), "TOPOGRAFIA", "LISO"
+# 7D. Acabamento Estético: Linhas Topográficas, Chanfros Externos e 2 Badges Planas Simétricas
+NOME_PROJETO        = ""             # Sem nome gravado na frente
+ESTILO_ARTE_EXTERNA = "TOPOGRAFIA"   # Opções: "TOPOGRAFIA", "BLACK_FLAG", "GTA6", "LISO"
 CHANFRO_BORDA_EXT   = 2.0       # Chanfro 45° de 2.0 mm em todas as 12 arestas externas do gabinete (sem quinas vivas!)
 PROF_GRAVACAO_EXT   = 0.6       # Profundidade de baixo-relevo (3 camadas de 0.2 mm, 100% sem suporte!)
 LARG_LINHA_TOPO     = 1.2       # Largura das linhas topográficas (3 passes do bico 0.4 mm)
 
-# Badge plana em 4 cores "Made by: Eduardo Portilho" + barrinha vermelha (Frente 03A, canto inferior direito!)
-BADGE_X_CENTRO      = 36.0      # Canto inferior direito visto de frente (+X em 03A, 6 mm livre da borda chanfrada!)
-BADGE_Z_CENTRO      = 32.0      # Entre a junta inferior (20 mm) e o mesh frontal inferior (44 mm)
-BADGE_LARG_X        = 56.0      # Comprimento horizontal da badge na frente
-BADGE_ALT_Z         = 16.0      # Altura vertical da badge
+# Badge 1 (direita): Assinatura plana compacta 4 cores "Made by / Eduardo Portilho" (03A, canto inferior direito!)
+BADGE_X_CENTRO      = 46.0      # Canto inferior direito visto de frente (+X em 03A, 7 mm livre da borda chanfrada!)
+BADGE_Z_CENTRO      = 31.5      # Entre a junta inferior (20 mm) e o mesh frontal inferior (44 mm)
+BADGE_LARG_X        = 34.0      # Comprimento horizontal compacto da badge na frente
+BADGE_ALT_Z         = 10.5      # Altura vertical compacta da badge
 BADGE_PROF_CAV      = 2.0       # Cavidade cega de 2.0 mm (deixa 4.0 mm sólidos atrás em 03A!)
 BADGE_FOLGA         = 0.15      # Folga press-fit p/ encaixe firme em PETG
+
+# Badge 2 (esquerda): Mini Neofetch de Specs do PC — MESMO TAMANHO COMPACTO DA BADGE 1 (34.0 x 10.5 mm)!
+SPECS_BADGE_X_CENTRO = -46.0    # Espelho exato da badge direita (+46.0 mm), 7 mm livre da borda chanfrada!
+SPECS_BADGE_Z_CENTRO =  31.5    # Alinhada perfeitamente na horizontal com a badge "Made by"
+SPECS_BADGE_LARG_X   =  34.0    # Exatamente o mesmo tamanho compacto (34.0 x 10.5 mm)
+SPECS_BADGE_ALT_Z    =  10.5    # Z=[26.25, 36.75], simetria 100% com a badge direita!
 
 # Prendedor de Fio para cabo de 4.2 mm
 DIAM_FIO_FONTE = 4.8
