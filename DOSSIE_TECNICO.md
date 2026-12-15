@@ -49,10 +49,11 @@ Para rodar no Blender, basta abrir ou colar [main.py](file:///c:/Users/Eduardo/D
 ## 3. Hardware Interno, Fonte e Roteamento DC
 
 - **Placa-Mãe (`LA-E892P`):** `246,5 × 144,0 mm` (calibrada no gabarito A4 1:1 com traçado real da placa: borda inferior reta = `130,0 mm`, degrau traseiro = `17,5 mm`, altura acima de `Z=0` = `139,0 mm`).
-  - **4 Standoffs fundidos monoliticamente em `05A/05B/05D` (`P1, P2, P5, P6` — `P3` e `P4` removidos):** base `Ø 5,5 × 4,5 mm` com raiz cônica reforçada (`Ø 6,8 mm` em `1,0 mm`, obrigatório `4,5 mm` de altura para os conectores traseiros de até `4,0 mm` na face `-X` não colidirem na parede esquerda), impressos retos para cima sem suportes e sem pinos soltos! Rosca `Ø 2,0 mm` em `P1/P2` (`M2 × 4 mm`) e `Ø 2,2 mm` em `P5/P6` (`M2.5 × 5 mm`).
-  - **`P1` e `P2` (furos superiores de `Ø 3,0 mm` na placa):** topo plano **sem colarinho** (`(54,3; 135,4)` e `(111,5; 135,5) mm` a partir da borda traseira e `Z=0`).
-  - **`P5` e `P6` (furos inferiores de `Ø 4,0 mm` na placa):** com **colarinho centralizador `Ø 3,65 × 1,0 mm`** (`(117,2; 4,0)` e `(184,5; 46,6) mm`).
-  - **`TESTE_07_Grafo_4_Parafusos`:** caminho mínimo puro com apenas **3 hastes ultra-finas** (`1,2 × 1,2 mm`) ligando `P6-P5-P2-P1` (removido o braço extra do I/O).
+  - **5 Standoffs fundidos monoliticamente em `05A/05B/05D` (`P1, P2, P5, P6, P7` — calibrados em escala 1:1 verdadeira na folha A4, compensados `× 0,995`):** base `Ø 5,5 × 4,5 mm` com raiz cônica reforçada (`Ø 6,8 mm` em `1,0 mm`), impressos retos para cima sem suportes! Rosca `Ø 2,0 mm` em `P1/P2` (`M2 × 4 mm`) e `Ø 2,2 mm` em `P5/P6/P7` (`M2.5 × 5 mm`).
+  - **`P1` e `P2` (furos superiores `Ø 3,0 mm` em `05D`):** topo plano **sem colarinho** (`(52,2; 129,2)` e `(107,0; 129,6) mm`).
+  - **`P5` e `P6` (furos inferiores `Ø 4,0 mm` em `05B`/`05A`):** com **colarinho centralizador `Ø 3,65 × 1,0 mm`** (`(112,9; 4,6)` e `(176,9; 45,3) mm`).
+  - **`P7` (5º furo `Ø 3,0 mm` acima do HDMI em `05B`):** topo plano **sem colarinho** (`(10,9; 69,8) mm`, reforço mecânico direto no I/O traseiro!).
+  - **`TESTE_07_Grafo_4_Parafusos`:** caminho mínimo com 4 hastes ultra-finas (`1,2 × 1,2 mm`) ligando `P6-P5-P2-P1-P7`.
 - **Suporte da Fonte em 2 Abraçadeiras em "U" Parafusadas (`07A` e `07B` — `4× M2.5 × 7 mm`):**
   - Substituiu a caixa fechada por 2 aros em "U" parafusados através da parede direita `06B` (cabeças embutidas por fora `Ø 5,6 × 3,5 mm` + passante `Ø 2,9 mm` + rosca direta `Ø 2,2 mm` no PETG), garantindo ventilação 360° e resistência total ao peso e ao tira-e-bota do cabo AC.
   - **`07A_Abracadeira_Fonte_Frontal_Enrolador`:** possui batente frontal de `5,0 mm` com rasgo em "U" (`Ø 11,2 mm`) + **enrolador de cabos em "T"** integrado em peça única.
@@ -62,7 +63,7 @@ Para rodar no Blender, basta abrir ou colar [main.py](file:///c:/Users/Eduardo/D
   - **Janelinha frontal em `03B`** (`36,0 × 20,5 mm` + rebaixo interno de `2,5 mm`) mostrando os dois visores de 7 segmentos (`2481BS-2`) e escondendo os conectores brancos JST atrás da moldura; aberturas laterais (`-X/+X`) para os bornes azuis de parafuso IN/OUT, fenda inferior para os 2 trimpots de latão e ventilação traseira.
 - **Mapa de Parafusos do Notebook (Estoque Disponível):**
   - `2× M2 × 4 mm` → `P1` e `P2` da placa-mãe.
-  - `2× M2.5 × 5 mm` → `P5` e `P6` da placa-mãe (sobram `3× M2.5 × 5 mm` + `4× M2 × 3 mm`).
+  - `3× M2.5 × 5 mm` → `P5`, `P6` e `P7` da placa-mãe (sobram `2× M2.5 × 5 mm` + `4× M2 × 3 mm`).
   - `12× M2.5 × 7 mm` → `4×` Abraçadeiras da Fonte (`07A/07B`) + `2×` Trava em "L" da Plaquinha USB (`16`) + `2×` Suporte do Step-Down (`18`) + `4×` Suportes Laterais de Controle Xbox 360 (`20A/20B`) — sobram `4× M2.5 × 7 mm` reservas!
 - **Prendedores de cabo (`14A/14B`):** na parede direita `06A` (`Y = -55` e `-105 mm`, `Z = 59,5 mm`) para cabo `4,2 mm`.
 - **Suporte de Chão do DC Jack + Plugue L 90° (`15_Suporte_Chao_DC_Jack_33mm`):**
@@ -91,9 +92,9 @@ Para rodar no Blender, basta abrir ou colar [main.py](file:///c:/Users/Eduardo/D
 
 - **Deslizamento:** desliza verticalmente nos trilhos de `04A_Traseiro_Inferior` e `04B_Traseiro_Superior` (`folga 0,20 mm`).
 - **Fidelidade com `TESTE_02`:** tanto `11_Modulo_Slide_Espelho_Traseiro_IO` quanto `TESTE_02_Regua_Portas_Placa_Mae` são gerados pela mesma função `construir_espelho_traseiro_io`.
-- **Portas reais da placa A315-53 com folga calibrada p/ PETG (centros fixos preservados; entrada e ícone USB-C removidos):**
+- **Portas reais da placa calibradas na folha A4 1:1 verdadeira (`c_rj45=13,2 / c_hdmi=46,0 / c_usb3=66,7 / c_sd=91,3 mm`; entrada e ícone USB-C removidos):**
   - **RJ45:** janela `12,8 × 7,4 mm` + clipe `7,2 × 3,4 mm`, casinha túnel `7,0 mm` (fundo fechado `1,2 mm`) + alívio interno `19,0 × 8,4 × 3,7 mm`.
-  - **HDMI:** janela `15,2 × 6,3 mm` (_mid-mount_ `3,6` / `2,7 mm`) + **USB 3.0:** janela `14,2 × 6,8 mm` (_mid-mount_ `3,9` / `2,9 mm`) + **SD Card:** `28,4 × 3,8 mm` — todos com alívio interno contínuo aprofundado para **`3,1 mm`** (`8,6 mm` de largura), alinhado com `PROF_RASGO_PCB = 3,2 mm` para nenhuma borda de conector bater antes do PCB.
+  - **HDMI:** janela `15,8 × 6,3 mm` (_mid-mount_ `3,6` / `2,7 mm`) + **USB 3.0:** janela `14,6 × 6,8 mm` (_mid-mount_ `3,9` / `2,9 mm`) + **SD Card:** `28,4 × 3,8 mm` — todos com alívio interno contínuo aprofundado para **`3,1 mm`** (`8,6 mm` de largura), alinhado com `PROF_RASGO_PCB = 3,2 mm` para nenhuma borda de conector bater antes do PCB.
 - **Rasgo guia do PCB:** largura **`1,95 mm`**, de `Z = 39,5` a `155,0 mm`.
 
 ---

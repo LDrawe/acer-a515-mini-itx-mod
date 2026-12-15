@@ -202,7 +202,7 @@ def criar_pecas_de_teste():
         for cod, (yp, zp) in COORDENADAS_PARAFUSOS_PLACA.items()
     }
 
-    arestas_grafo = [("P6", "P5"), ("P5", "P2"), ("P2", "P1")]
+    arestas_grafo = [("P6", "P5"), ("P5", "P2"), ("P2", "P1"), ("P1", "P7")]
     larg_haste_g = 1.2  # 3 paredes de bico 0.4 mm (mínimo rígido p/ preservar distâncias!)
     alt_haste_g  = 1.2  # 6 camadas de 0.2 mm
     for a1, a2 in arestas_grafo:
@@ -235,7 +235,7 @@ def criar_pecas_de_teste():
             partes_grafo.append(bpy.context.active_object)
 
         alt_f = ALT_BASE_STANDOFF + (ALT_TOPO_STANDOFF if tem_colarinho else 0.0)
-        diam_f = DIAM_ROSCA_M25 if tem_colarinho else DIAM_FURO_PARAFUSO
+        diam_f = DIAM_ROSCA_M25 if (tem_colarinho or cod == "P7") else DIAM_FURO_PARAFUSO
         bpy.ops.mesh.primitive_cylinder_add(
             vertices=28, radius=diam_f / 2.0, depth=alt_f + 2.0,
             location=(gx, gy, alt_f / 2.0)

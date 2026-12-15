@@ -152,14 +152,14 @@ def construir_conteudo_pdf():
         (17.5,  0.0),
         (17.5, -5.0),
         (0.0,  -5.0),
-        (0.0,  107.0),
-        (26.5, 107.0),
-        (50.0, 139.0),
-        (196.0, 139.0),
-        (196.0, 56.0),
-        (210.0, 56.0),
-        (214.0, 42.0),
-        (246.5, 42.0),
+        (0.0,  102.0),
+        (25.5, 102.0),
+        (48.0, 134.0),
+        (189.0, 134.0),
+        (189.0, 54.0),
+        (202.0, 54.0),
+        (206.0, 40.5),
+        (237.5, 40.5),
     ]
     cmds.append("q 0.85 w 0.05 0.50 0.20 RG [4 2] 0 d")
     x0, y0 = to_page(*contorno_dz[0])
@@ -169,12 +169,12 @@ def construir_conteudo_pdf():
         cmds.append(f"{px:.3f} {py:.3f} l")
     cmds.append("h S Q")
 
-    # 6. Marcação das 4 portas traseiras reais sobre a linha X = 0 (RJ45, HDMI, USB 3.0, SD Card — sem USB-C)
+    # 6. Marcação das 4 portas traseiras reais sobre a linha X = 0 (dimensões nominais reais das carcaças metálicas!)
     portas_io = [
-        ("RJ45",  config.z_rj45_real - config.z_base_pcb_real, config.COMP_CARCACA_RJ45),
-        ("HDMI",  config.z_hdmi_real - config.z_base_pcb_real, config.ALT_HDMI),
-        ("USB3",  config.z_usb3_real - config.z_base_pcb_real, config.ALT_USB3),
-        ("SD",    config.z_sd_real   - config.z_base_pcb_real, config.ALT_SD_NOMINAL),
+        ("RJ45",  config.z_rj45_real - config.z_base_pcb_real, 16.0),
+        ("HDMI",  config.z_hdmi_real - config.z_base_pcb_real, 15.0),
+        ("USB3",  config.z_usb3_real - config.z_base_pcb_real, 13.8),
+        ("SD",    config.z_sd_real   - config.z_base_pcb_real, 27.4),
     ]
     cmds.append("q 0.80 w 0.15 0.15 0.15 RG 0.92 0.95 1.00 rg [] 0 d")
     for nome_p, zc_p, alt_p in portas_io:
@@ -215,7 +215,7 @@ def construir_conteudo_pdf():
     )
     draw_text_pt(
         cmds, pt(16.0), pt(PAGE_H_MM - 13.5),
-        "Grade: 10mm (sub-grade 5mm | micro-grade 1mm ao redor de P1, P2, P5, P6). Confira com a regua: 0->100mm = 10,0 cm nos dois eixos!",
+        "Grade 10/5/1mm (P1,P2,P5,P6,P7). PARE E CONFIRA: 0->100mm = 10,0 cm (ou cartao de banco = 85,6 mm)!",
         size_pt=7.2, rgb=(0.25, 0.25, 0.25)
     )
 
@@ -242,7 +242,7 @@ def salvar_pdf(caminho_saida):
         ),
     ]
 
-    pdf = bytearray(b"%PDF-1.4\n")
+    pdf = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
     offsets = [0]
     for obj in objs:
         offsets.append(len(pdf))

@@ -1,8 +1,8 @@
 # GUIA DE PARAFUSOS E MONTAGEM — EMP Mk1 (`gabinete3D`)
 
-> **Última atualização:** 2026-12-06  
+> **Última atualização:** 2026-12-15  
 > **Material do gabinete:** PETG Preto Fosco (`6,0 mm` nas paredes principais)  
-> **Status:** 100% dentro do estoque real de parafusos do notebook (sobram 11 parafusos reservas).
+> **Status:** 100% dentro do estoque real de parafusos do notebook (sobram 10 parafusos reservas).
 
 ---
 
@@ -12,19 +12,20 @@
 | :--- | :---: | :---: | :---: |
 | **`M2 × 4 mm`** *(prateados c/ trava-rosca azul)* | **2** | **2** | **0** *(cravado)* |
 | **`M2 × 3 mm`** *(pretos bem curtos)* | **4** | **0** | **4** |
-| **`M2.5 × 5 mm`** *(pretos médios c/ trava-rosca azul)* | **5** | **2** | **3** |
+| **`M2.5 × 5 mm`** *(pretos médios c/ trava-rosca azul)* | **5** | **3** | **2** |
 | **`M2.5 × 7 mm`** *(pretos longos c/ trava-rosca azul)* | **16** | **12** | **4** |
-| **Total** | **27** | **16** | **11** |
+| **Total** | **27** | **17** | **10** |
 
 ---
 
 ## 2. Mapa Exato: Qual Parafuso Vai Onde
 
-### A. Placa-Mãe (`Acer LA-E892P`) — 4 parafusos *(standoffs fundidos direto em `05A`, `05B` e `05D` — sem pecinhas soltas!)*
+### A. Placa-Mãe (`Acer LA-E892P`) — 5 parafusos *(standoffs fundidos direto em `05A`, `05B` e `05D` — sem pecinhas soltas!)*
 | Pontos | Parafuso | Quantidade | Painel (Monolítico) | Detalhes Técnicos |
 | :--- | :--- | :---: | :--- | :--- |
 | **`P1` e `P2`** *(furos superiores `Ø 3,0 mm`)* | **`M2 × 4 mm`** *(prateados)* | **2** | **`05D`** *(fundidos)* | Standoff plano `Ø 5,5 × 4,5 mm` (raiz `Ø 6,8 mm`), furo rosca `Ø 2,0 mm` (`5,5 mm` prof.). Passa `1,5 mm` do PCB e entra `2,5 mm` na rosca. |
 | **`P5` e `P6`** *(furos inferiores `Ø 4,0 mm`)* | **`M2.5 × 5 mm`** *(pretos médios)* | **2** | **`05B`** (`P5`) e **`05A`** (`P6`) | Standoff `Ø 5,5 × 4,5 mm` + colarinho `Ø 3,65 × 1,0 mm`, furo rosca `Ø 2,2 mm` (`6,5 mm` prof.). Passa `1,5 mm` do PCB e entra `3,5 mm` na rosca. |
+| **`P7`** *(5º furo `Ø 3,0 mm` acima do HDMI, reforço I/O)* | **`M2.5 × 5 mm`** *(pretos médios)* | **1** | **`05B`** *(fundido)* | Standoff plano `Ø 5,5 × 4,5 mm` (raiz `Ø 6,8 mm`), furo rosca `Ø 2,2 mm` (`5,5 mm` prof.). Fica em `Z = 116,8 mm` (`5,2 mm` abaixo da junta `122 mm`) e absorve 100% do esforço ao plugar cabos HDMI/USB/RJ45! |
 
 ### B. Suportes Internos e Externos — 12 parafusos (`M2.5 × 7 mm`)
 | Peça | Parafuso | Quantidade | Onde Entra | Detalhes Técnicos |

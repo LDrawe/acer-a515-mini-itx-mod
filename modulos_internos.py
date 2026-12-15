@@ -622,7 +622,8 @@ def criar_standoffs_placa_mae(lat_esq_inf_f, lat_esq_inf_t, lat_esq_sup_f, lat_e
         # Furo de rosca direta em PETG (entra 1.0 mm na parede de 6.0 mm -> 5.0 mm intactos por fora!)
         alt_topo_real = ALT_TOPO_STANDOFF if tem_colarinho else 0.0
         prof_rosca = ALT_BASE_STANDOFF + alt_topo_real + 1.0
-        diam_rosca_st = DIAM_ROSCA_M25 if tem_colarinho else DIAM_FURO_PARAFUSO  # M2.5 em P5/P6, M2.0 em P1/P2!
+        usa_m25 = tem_colarinho or (codigo_p == "P7")
+        diam_rosca_st = DIAM_ROSCA_M25 if usa_m25 else DIAM_FURO_PARAFUSO  # M2.5 em P5/P6/P7, M2.0 em P1/P2!
         bpy.ops.mesh.primitive_cylinder_add(
             vertices=28, radius=diam_rosca_st / 2.0, depth=prof_rosca + 1.0,
             location=(X_FACE_PCB + alt_topo_real - (prof_rosca / 2.0) + 0.5, yp, zp),
