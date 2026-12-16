@@ -31,9 +31,14 @@ from vetorizar_stencil import criar_malha_relevo_de_stencil, aplicar_gravacao_st
 # 1. PRIMITIVAS CURVAS SUAVES E FONTE TRUETYPE 100% MANIFOLD
 # ==============================================================================
 def _carregar_fonte_ttf(nomes_preferidos):
-    pasta_fontes = r"C:\Windows\Fonts"
-    for nome in nomes_preferidos:
-        caminho = os.path.join(pasta_fontes, nome)
+    candidatos = [os.path.join(r"C:\Windows\Fonts", n) for n in nomes_preferidos] + [
+        "/usr/share/fonts/noto/NotoSans-Bold.ttf",
+        "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/liberation/LiberationSans-Bold.ttf",
+        "/usr/share/fonts/gnu-free/FreeSansBold.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    ]
+    for caminho in candidatos:
         if os.path.exists(caminho):
             for f in bpy.data.fonts:
                 if f.filepath and os.path.normcase(f.filepath) == os.path.normcase(caminho):

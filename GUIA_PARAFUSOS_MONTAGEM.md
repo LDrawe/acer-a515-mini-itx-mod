@@ -24,8 +24,8 @@
 | Pontos | Parafuso | Quantidade | Painel (Monolítico) | Detalhes Técnicos |
 | :--- | :--- | :---: | :--- | :--- |
 | **`P1` e `P2`** *(furos superiores `Ø 3,0 mm`)* | **`M2 × 4 mm`** *(prateados)* | **2** | **`05D`** *(fundidos)* | Standoff plano `Ø 5,5 × 4,5 mm` (raiz `Ø 6,8 mm`), furo rosca `Ø 2,0 mm` (`5,5 mm` prof.). Passa `1,5 mm` do PCB e entra `2,5 mm` na rosca. |
-| **`P5` e `P6`** *(furos inferiores `Ø 4,0 mm`)* | **`M2.5 × 5 mm`** *(pretos médios)* | **2** | **`05B`** (`P5`) e **`05A`** (`P6`) | Standoff `Ø 5,5 × 4,5 mm` + colarinho `Ø 3,65 × 1,0 mm`, furo rosca `Ø 2,2 mm` (`6,5 mm` prof.). Passa `1,5 mm` do PCB e entra `3,5 mm` na rosca. |
-| **`P7`** *(5º furo `Ø 3,0 mm` acima do HDMI, reforço I/O)* | **`M2.5 × 5 mm`** *(pretos médios)* | **1** | **`05B`** *(fundido)* | Standoff plano `Ø 5,5 × 4,5 mm` (raiz `Ø 6,8 mm`), furo rosca `Ø 2,2 mm` (`5,5 mm` prof.). Fica em `Z = 116,8 mm` (`5,2 mm` abaixo da junta `122 mm`) e absorve 100% do esforço ao plugar cabos HDMI/USB/RJ45! |
+| **`P5` e `P6`** *(furos inferiores `Ø 4,0 mm`)* | **`M2.5 × 5 mm`** *(pretos médios)* | **2** | **`05B`** (`P5`) e **`05A`** (`P6`) | Standoff `Ø 5,5 × 4,5 mm` + colarinho `Ø 3,50 × 1,0 mm`, furo rosca `Ø 2,2 mm` (`6,5 mm` prof.). Passa `1,5 mm` do PCB e entra `3,5 mm` na rosca. |
+| **`P7`** *(5º furo `Ø 3,0 mm` acima do HDMI, reforço I/O)* | **`M2.5 × 5 mm`** *(pretos médios)* | **1** | **`05B`** *(fundido)* | Standoff plano `Ø 5,5 × 4,5 mm` (raiz `Ø 6,8 mm`), furo rosca `Ø 2,2 mm` (`5,5 mm` prof.). Fica em `Z = 117,2 mm` (`4,8 mm` abaixo da junta `122 mm`) e absorve 100% do esforço ao plugar cabos HDMI/USB/RJ45! |
 
 ### B. Suportes Internos e Externos — 12 parafusos (`M2.5 × 7 mm`)
 | Peça | Parafuso | Quantidade | Onde Entra | Detalhes Técnicos |

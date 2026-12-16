@@ -7,8 +7,9 @@
 # - TESTE_03B_Trava_Formato_L_Placa_USB_P2 (versão fina 10 mm c/ arredondamento interno R=6 mm!)
 # - TESTE_05_Prendedor_Fio_42mm (fatia fina de 6 mm)
 # - TESTE_06A..06D (blocos compactos de espiga e trava borboleta)
-# - TESTE_07_Grafo_4_Parafusos (CAMINHO MÍNIMO ultra-fino: só 3 hastes de 1.2 x 1.2 mm ligando P6-P5-P2-P1!)
+# - TESTE_07_Grafo_4_Parafusos (CAMINHO MÍNIMO ultra-fino: hastes de 1.2 x 1.2 mm ligando P6-P5-P2-P1-P7!)
 # - TESTE_08_Aro_StepDown_Fino (fatia fina de 8 mm p/ testar encaixe do Step-Down 51.6 x 26.8 mm)
+# - TESTE_09_Gabarito_Placa_IO_Integrado (UNIFICAÇÃO rígida em L do grafo dos 5 parafusos + espelho I/O 11!)
 # (TESTE_04 DC Jack removido — já validado fisicamente!)
 # ==============================================================================
 import bpy
@@ -20,7 +21,7 @@ from config import (
     DIAM_BASE_STANDOFF, ALT_BASE_STANDOFF, DIAM_TOPO_STANDOFF,
     ALT_TOPO_STANDOFF, DIAM_FURO_PARAFUSO, DIAM_ROSCA_M25,
     COORDENADAS_PARAFUSOS_PLACA, STANDOFFS_COM_COLARINHO,
-    y_p6, z_base_pcb_real, y_ext_tras,
+    y_p6, z_base_pcb_real, y_junta_tras, y_ext_tras, X_JUNTA_ESQ_INTERNA,
     X_INI_MOD_TOPO, X_FIM_MOD_TOPO,
     X_INI_ESPELHO_TRAS, X_FIM_ESPELHO_TRAS, Z_INI_ESPELHO_TRAS, Z_FIM_ESPELHO_TRAS,
     X_BOTAO_POWER, x_junta_dir, ESP_PILAR_DIR_USB,
@@ -246,5 +247,143 @@ def criar_pecas_de_teste():
     teste_07_grafo.name = "TESTE_07_Grafo_4_Parafusos"
     aplicar_booleana(teste_07_grafo, unir_objetos(furos_grafo), 'DIFFERENCE')
     pecas_teste.append(teste_07_grafo)
+
+    # --------------------------------------------------------------------------
+    # PEÇA DE TESTE 09: GABARITO INTEGRADO (5 PARAFUSOS + ESPELHO TRASEIRO I/O EM "L")
+    # Construído 100% nas coordenadas reais do gabinete (mesma função do espelho 11 +
+    # mesmos standoffs P1/P2/P5/P6/P7) -> garante distância, altura X=4.5 mm e ângulo 90° exatos!
+    # Depois gira em bloco rígido (det = +1) com a base da parede 05 apoiada em Z = 0.
+    # --------------------------------------------------------------------------
+    esp_base_t09 = 1.6                              # 8 camadas de 0.2 mm (rígida e econômica)
+    x_base_min_t09 = X_JUNTA_ESQ_INTERNA - esp_base_t09  # -65.6 mm (estritamente fora do vão interno!)
+    x_base_c_t09   = X_JUNTA_ESQ_INTERNA - (esp_base_t09 / 2.0)  # -64.8 mm
+
+    espelho_t09 = construir_espelho_traseiro_io(
+        "TESTE_09_Gabarito_Placa_IO_Integrado", incluir_linguetas=False
+    )
+
+    partes_t09 = []
+    furos_t09  = []
+
+    # 1. Barra base contínua sob o espelho I/O (X = -65.6..-64.0 mm) + 3 pontes nas zonas sólidas sem porta
+    y_c_io = (y_junta_tras + y_ext_tras) / 2.0
+    comp_y_io = y_ext_tras - y_junta_tras
+    z_ini_io = Z_INI_ESPELHO_TRAS + 0.2
+    z_fim_io = Z_FIM_ESPELHO_TRAS - 0.2
+    bpy.ops.mesh.primitive_cube_add(
+        size=1, location=(x_base_c_t09, y_c_io, (z_ini_io + z_fim_io) / 2.0)
+    )
+    barra_io = bpy.context.active_object
+    barra_io.scale = (esp_base_t09, comp_y_io, z_fim_io - z_ini_io)
+    bpy.ops.object.transform_apply(scale=True)
+    partes_t09.append(barra_io)
+
+    # Pontes de 1.0 mm em X (-64.2..-63.2) fechando a folga de 0.6 mm apenas fora das portas (SD/HDMI/RJ45)
+    for z_p_ini, z_p_fim in [(z_ini_io, 46.0), (114.5, 127.5), (149.5, z_fim_io)]:
+        bpy.ops.mesh.primitive_cube_add(
+            size=1, location=(X_JUNTA_ESQ_INTERNA + 0.3, y_c_io, (z_p_ini + z_p_fim) / 2.0)
+        )
+        ponte = bpy.context.active_object
+        ponte.scale = (1.0, comp_y_io, z_p_fim - z_p_ini)
+        bpy.ops.object.transform_apply(scale=True)
+        partes_t09.append(ponte)
+
+    # 2 cantoneiras triangulares de 90° nas extremidades livres (Z=40.5 abaixo do PCB e Z=154.9 acima do PCB)
+    for z_cant in (40.5, 154.9):
+        bm_c = bmesh.new()
+        v1 = bm_c.verts.new((X_JUNTA_ESQ_INTERNA - 0.4, y_junta_tras + 0.4, z_cant - 0.8))
+        v2 = bm_c.verts.new((X_JUNTA_ESQ_INTERNA - 0.4, y_junta_tras - 6.0, z_cant - 0.8))
+        v3 = bm_c.verts.new((X_JUNTA_ESQ_INTERNA + 8.0, y_junta_tras + 0.4, z_cant - 0.8))
+        v4 = bm_c.verts.new((X_JUNTA_ESQ_INTERNA - 0.4, y_junta_tras + 0.4, z_cant + 0.8))
+        v5 = bm_c.verts.new((X_JUNTA_ESQ_INTERNA - 0.4, y_junta_tras - 6.0, z_cant + 0.8))
+        v6 = bm_c.verts.new((X_JUNTA_ESQ_INTERNA + 8.0, y_junta_tras + 0.4, z_cant + 0.8))
+        bm_c.faces.new((v1, v3, v2))
+        bm_c.faces.new((v4, v5, v6))
+        bm_c.faces.new((v1, v2, v5, v4))
+        bm_c.faces.new((v2, v3, v6, v5))
+        bm_c.faces.new((v3, v1, v4, v6))
+        bmesh.ops.recalc_face_normals(bm_c, faces=bm_c.faces)
+        m_c = bpy.data.meshes.new("Cantoneira_T09_Mesh")
+        bm_c.to_mesh(m_c)
+        bm_c.free()
+        o_c = bpy.data.objects.new("Cantoneira_T09", m_c)
+        bpy.context.collection.objects.link(o_c)
+        partes_t09.append(o_c)
+
+    # 2. Treliça triangulada rígida (3.0 x 1.6 mm) ligando os 5 parafusos + 3 âncoras no espelho I/O
+    nos_t09 = dict(COORDENADAS_PARAFUSOS_PLACA)
+    nos_t09["IO_BOT"] = (y_c_io, 42.0)
+    nos_t09["IO_MID"] = (y_c_io, COORDENADAS_PARAFUSOS_PLACA["P7"][1])
+    nos_t09["IO_TOP"] = (y_c_io, 153.0)
+
+    arestas_t09 = [
+        ("P6", "P5"), ("P6", "P2"), ("P5", "P2"),
+        ("P2", "P1"), ("P5", "P7"), ("P1", "P7"),
+        ("P5", "IO_BOT"), ("P7", "IO_MID"), ("P1", "IO_TOP"),
+    ]
+    larg_haste_t09 = 3.0
+    for a1, a2 in arestas_t09:
+        y1, z1 = nos_t09[a1]
+        y2, z2 = nos_t09[a2]
+        comp_h = math.hypot(y2 - y1, z2 - z1)
+        ang_h  = math.atan2(z2 - z1, y2 - y1)
+        bpy.ops.mesh.primitive_cube_add(
+            size=1, location=(x_base_c_t09, (y1 + y2) / 2.0, (z1 + z2) / 2.0),
+            rotation=(ang_h, 0.0, 0.0)
+        )
+        h = bpy.context.active_object
+        h.scale = (esp_base_t09, comp_h, larg_haste_t09)
+        bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+        partes_t09.append(h)
+
+    # 3. Os 5 standoffs reais da placa-mãe (crescendo em +X a partir de X = -64.0 mm, com base fundida até -65.6 mm)
+    alt_st_total = esp_base_t09 + ALT_BASE_STANDOFF  # 6.1 mm
+    for cod, (yp, zp) in COORDENADAS_PARAFUSOS_PLACA.items():
+        tem_colarinho = cod in STANDOFFS_COM_COLARINHO
+        bpy.ops.mesh.primitive_cylinder_add(
+            vertices=32, radius=DIAM_BASE_STANDOFF / 2.0, depth=alt_st_total,
+            location=(x_base_min_t09 + (alt_st_total / 2.0), yp, zp),
+            rotation=(0.0, math.pi / 2.0, 0.0)
+        )
+        partes_t09.append(bpy.context.active_object)
+
+        if tem_colarinho:
+            bpy.ops.mesh.primitive_cylinder_add(
+                vertices=32, radius=DIAM_TOPO_STANDOFF / 2.0, depth=ALT_TOPO_STANDOFF,
+                location=(X_JUNTA_ESQ_INTERNA + ALT_BASE_STANDOFF + (ALT_TOPO_STANDOFF / 2.0), yp, zp),
+                rotation=(0.0, math.pi / 2.0, 0.0)
+            )
+            partes_t09.append(bpy.context.active_object)
+
+        alt_f = alt_st_total + (ALT_TOPO_STANDOFF if tem_colarinho else 0.0)
+        diam_f = DIAM_ROSCA_M25 if (tem_colarinho or cod == "P7") else DIAM_FURO_PARAFUSO
+        bpy.ops.mesh.primitive_cylinder_add(
+            vertices=28, radius=diam_f / 2.0, depth=alt_f + 2.0,
+            location=(x_base_min_t09 + (alt_f / 2.0), yp, zp),
+            rotation=(0.0, math.pi / 2.0, 0.0)
+        )
+        furos_t09.append(bpy.context.active_object)
+
+    estrutura_t09 = unir_objetos(partes_t09)
+    aplicar_booleana(estrutura_t09, unir_objetos(furos_t09), 'DIFFERENCE')
+    aplicar_booleana(espelho_t09, estrutura_t09, 'UNION')
+
+    # Rotação rígida (det = +1, ZERO espelhamento!): +X_case -> +Z_bed, +Y_case -> +X_bed, +Z_case -> +Y_bed
+    x_t09_base = X_GRADE_TESTES_GRAFO  # +530.0 mm
+    y_t09_base = 135.0                 # Acima de TESTE_07 (sem sobreposição na grade!)
+    bm_t09 = bmesh.new()
+    bm_t09.from_mesh(espelho_t09.data)
+    for v in bm_t09.verts:
+        ox, oy, oz = v.co.x, v.co.y, v.co.z
+        v.co = (
+            x_t09_base + (oy - y_p6),
+            y_t09_base + (oz - z_base_pcb_real),
+            ox - x_base_min_t09,
+        )
+    bm_t09.normal_update()
+    bm_t09.to_mesh(espelho_t09.data)
+    bm_t09.free()
+    espelho_t09.location = (0.0, 0.0, 0.0)
+    pecas_teste.append(espelho_t09)
 
     return pecas_teste

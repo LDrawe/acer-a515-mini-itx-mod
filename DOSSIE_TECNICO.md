@@ -22,7 +22,7 @@ Para rodar no Blender, basta abrir ou colar [main.py](file:///c:/Users/Eduardo/D
 | [io_modular.py](file:///c:/Users/Eduardo/Desktop/Pessoal/gabinete3D/io_modular.py)               | Módulos deslizantes (`10_Modulo_Slide_Topo_IO_Botoes`, `11_Modulo_Slide_Espelho_Traseiro_IO`) e trava em "L" (`16_Trava_Formato_L_Placa_USB_P2`).                                                                                                          |
 | [modulos_internos.py](file:///c:/Users/Eduardo/Desktop/Pessoal/gabinete3D/modulos_internos.py)   | Pés (`08A–D`), suportes de fans (`09A–D` com 4 travas *snap-fit* em `-Y/+Y`), 2 suportes laterais compactos p/ controles Xbox 360 (`20A/20B` em `05C/05D`), abraçadeiras da fonte (`07A/B`), suporte Step-Down (`18`), standoffs (`12`), prendedores (`14`), suporte DC (`15`) e 16 borboletas (`17`). |
 | [referencias.py](file:///c:/Users/Eduardo/Desktop/Pessoal/gabinete3D/referencias.py)             | Modelos 3D não impressos: `REF_01_Placa_Mae_Completa_Unica`, `REF_02_Interruptor_Fans_12V`, `REF_03_StepDown_DC_Visor` e `REF_04_Plaquinha_USB_P2_LEDs`.                                                                                                   |
-| [testes.py](file:///c:/Users/Eduardo/Desktop/Pessoal/gabinete3D/testes.py)                       | Peças de teste finas/econômicas em `Z = 0` (`TESTE_01` a `TESTE_08`, sem `TESTE_04` já validado; `TESTE_02` gerado pela mesma função do espelho `11`; `TESTE_07` com 3 hastes mínimas de `1,2 × 1,2 mm`).                                                  |
+| [testes.py](file:///c:/Users/Eduardo/Desktop/Pessoal/gabinete3D/testes.py)                       | Peças de teste finas/econômicas em `Z = 0` (`TESTE_01` a `TESTE_09`, sem `TESTE_04` já validado; `TESTE_02` gerado pela mesma função do espelho `11`; `TESTE_07` grafo 5 parafusos; `TESTE_09` unifica em "L" rígido os 5 standoffs + espelho traseiro I/O nas coordenadas exatas do gabinete). |
 | [exportar_stls.py](file:///c:/Users/Eduardo/Desktop/Pessoal/gabinete3D/exportar_stls.py)         | Exportador automático de todos os STLs prontos para fatiar em `stl_impressao/`, já girados na orientação ótima de impressão (sem suportes e badges face-down). |
 | [gerar_gabarito_a4.py](file:///c:/Users/Eduardo/Desktop/Pessoal/gabinete3D/gerar_gabarito_a4.py) | Gerador do gabarito 1:1 em folha A4 ([gabarito_placa_A4_1x1.pdf](file:///c:/Users/Eduardo/Desktop/Pessoal/gabinete3D/gabarito_placa_A4_1x1.pdf)) com plano cartesiano milimétrico p/ aferição física dos furos da placa-mãe.                               |
 
@@ -50,9 +50,9 @@ Para rodar no Blender, basta abrir ou colar [main.py](file:///c:/Users/Eduardo/D
 
 - **Placa-Mãe (`LA-E892P`):** `246,5 × 144,0 mm` (calibrada no gabarito A4 1:1 com traçado real da placa: borda inferior reta = `130,0 mm`, degrau traseiro = `17,5 mm`, altura acima de `Z=0` = `139,0 mm`).
   - **5 Standoffs fundidos monoliticamente em `05A/05B/05D` (`P1, P2, P5, P6, P7` — calibrados em escala 1:1 verdadeira na folha A4, compensados `× 0,995`):** base `Ø 5,5 × 4,5 mm` com raiz cônica reforçada (`Ø 6,8 mm` em `1,0 mm`), impressos retos para cima sem suportes! Rosca `Ø 2,0 mm` em `P1/P2` (`M2 × 4 mm`) e `Ø 2,2 mm` em `P5/P6/P7` (`M2.5 × 5 mm`).
-  - **`P1` e `P2` (furos superiores `Ø 3,0 mm` em `05D`):** topo plano **sem colarinho** (`(52,2; 129,2)` e `(107,0; 129,6) mm`).
-  - **`P5` e `P6` (furos inferiores `Ø 4,0 mm` em `05B`/`05A`):** com **colarinho centralizador `Ø 3,65 × 1,0 mm`** (`(112,9; 4,6)` e `(176,9; 45,3) mm`).
-  - **`P7` (5º furo `Ø 3,0 mm` acima do HDMI em `05B`):** topo plano **sem colarinho** (`(10,9; 69,8) mm`, reforço mecânico direto no I/O traseiro!).
+  - **`P1` e `P2` (furos superiores `Ø 3,0 mm` em `05D`):** topo plano **sem colarinho** (`(52,7; 129,3)` e `(107,4; 129,4) mm`).
+  - **`P5` e `P6` (furos inferiores `Ø 4,0 mm` em `05B`/`05A`):** com **colarinho centralizador `Ø 3,50 × 1,0 mm`** (`(113,2; 4,0)` e `(177,3; 44,9) mm`).
+  - **`P7` (5º furo `Ø 3,0 mm` acima do HDMI em `05B`):** topo plano **sem colarinho** (`(11,6; 70,2) mm`, reforço mecânico direto no I/O traseiro!).
   - **`TESTE_07_Grafo_4_Parafusos`:** caminho mínimo com 4 hastes ultra-finas (`1,2 × 1,2 mm`) ligando `P6-P5-P2-P1-P7`.
 - **Suporte da Fonte em 2 Abraçadeiras em "U" Parafusadas (`07A` e `07B` — `4× M2.5 × 7 mm`):**
   - Substituiu a caixa fechada por 2 aros em "U" parafusados através da parede direita `06B` (cabeças embutidas por fora `Ø 5,6 × 3,5 mm` + passante `Ø 2,9 mm` + rosca direta `Ø 2,2 mm` no PETG), garantindo ventilação 360° e resistência total ao peso e ao tira-e-bota do cabo AC.
@@ -92,9 +92,9 @@ Para rodar no Blender, basta abrir ou colar [main.py](file:///c:/Users/Eduardo/D
 
 - **Deslizamento:** desliza verticalmente nos trilhos de `04A_Traseiro_Inferior` e `04B_Traseiro_Superior` (`folga 0,20 mm`).
 - **Fidelidade com `TESTE_02`:** tanto `11_Modulo_Slide_Espelho_Traseiro_IO` quanto `TESTE_02_Regua_Portas_Placa_Mae` são gerados pela mesma função `construir_espelho_traseiro_io`.
-- **Portas reais da placa calibradas na folha A4 1:1 verdadeira (`c_rj45=13,2 / c_hdmi=46,0 / c_usb3=66,7 / c_sd=91,3 mm`; entrada e ícone USB-C removidos):**
-  - **RJ45:** janela `12,8 × 7,4 mm` + clipe `7,2 × 3,4 mm`, casinha túnel `7,0 mm` (fundo fechado `1,2 mm`) + alívio interno `19,0 × 8,4 × 3,7 mm`.
-  - **HDMI:** janela `15,8 × 6,3 mm` (_mid-mount_ `3,6` / `2,7 mm`) + **USB 3.0:** janela `14,6 × 6,8 mm` (_mid-mount_ `3,9` / `2,9 mm`) + **SD Card:** `28,4 × 3,8 mm` — todos com alívio interno contínuo aprofundado para **`3,1 mm`** (`8,6 mm` de largura), alinhado com `PROF_RASGO_PCB = 3,2 mm` para nenhuma borda de conector bater antes do PCB.
+- **Portas reais da placa calibradas na folha A4 1:1 verdadeira (`c_rj45=13,2 / c_hdmi=46,8 / c_usb3=66,7 / c_sd=90,5 mm`; entrada e ícone USB-C removidos):**
+  - **RJ45:** janela do cabo `13,0 × 7,4 mm` + clipe `7,2 × 3,4 mm`, casinha túnel `7,0 mm` (fundo fechado `1,2 mm`) + cavidade interna da carcaça da placa **`20,0 × 8,4 × 3,7 mm`** (`+2,0 mm` de folga de cada lado sobre a carcaça real de `16,0 mm`).
+  - **HDMI:** janela `16,4 × 6,7 mm` (_mid-mount_ `3,8` / `2,9 mm`) + **USB 3.0:** janela `15,0 × 7,2 mm` (_mid-mount_ `4,1` / `3,1 mm`) + **SD Card:** `28,8 × 4,2 mm` (ponte sólida de `1,9 mm` entre USB 3.0 e SD) — todos com alívio interno contínuo aprofundado para **`3,1 mm`** (`8,6 mm` de largura), alinhado com `PROF_RASGO_PCB = 3,2 mm` para nenhuma borda de conector bater antes do PCB.
 - **Rasgo guia do PCB:** largura **`1,95 mm`**, de `Z = 39,5` a `155,0 mm`.
 
 ---

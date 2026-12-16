@@ -8,13 +8,17 @@ import sys
 import importlib
 import bpy
 
-PASTA_PROJETO_PADRAO = r"c:\Users\Eduardo\Desktop\Pessoal\gabinete3D"
-try:
-    _arq_atual = bpy.data.filepath or __file__
-    _dir_detectado = os.path.dirname(os.path.abspath(_arq_atual))
-    PASTA_PROJETO = _dir_detectado if os.path.exists(os.path.join(_dir_detectado, "builder.py")) else PASTA_PROJETO_PADRAO
-except Exception:
-    PASTA_PROJETO = PASTA_PROJETO_PADRAO
+_CANDIDATOS = [
+    os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else "",
+    os.path.dirname(os.path.abspath(bpy.data.filepath)) if bpy.data.filepath else "",
+    "/home/eduardo/Projetos/gabinete3D",
+    os.path.expanduser("~/Projetos/gabinete3D"),
+    r"c:\Users\Eduardo\Desktop\Pessoal\gabinete3D",
+]
+PASTA_PROJETO = next(
+    (p for p in _CANDIDATOS if p and os.path.exists(os.path.join(p, "builder.py"))),
+    "/home/eduardo/Projetos/gabinete3D",
+)
 
 if PASTA_PROJETO not in sys.path:
     sys.path.insert(0, PASTA_PROJETO)

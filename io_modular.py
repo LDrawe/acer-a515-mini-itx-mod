@@ -624,7 +624,7 @@ def construir_espelho_traseiro_io(nome, incluir_linguetas=True):
     # Alívios internos profundos (compatíveis com PROF_RASGO_PCB = 3.2 mm -> nenhuma borda das portas bate antes do PCB!)
     bpy.ops.mesh.primitive_cube_add(size=1, location=(X_FACE_PCB - 1.4, y_junta_tras + 1.8, z_rj45_real))
     rel_rj = bpy.context.active_object
-    rel_rj.scale = (8.4, 3.8, COMP_CARCACA_RJ45 + 3.0)   # 3.7 mm prof. interna x 19.0 x 8.4 mm
+    rel_rj.scale = (8.4, 3.8, COMP_CARCACA_RJ45 + 4.0)   # 3.7 mm prof. interna x 20.0 x 8.4 mm (+2.0 mm/lado p/ carcaça RJ45!)
     aplicar_booleana(espelho, rel_rj, 'DIFFERENCE')
 
     z_ini_degrau = 124.0
