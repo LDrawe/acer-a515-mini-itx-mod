@@ -430,16 +430,14 @@ def aplicar_topografia_paineis(paineis_dict):
         if grav:
             aplicar_booleana(paineis_dict[cod], grav, 'DIFFERENCE', rapido_manifold=True)
 
-    # 1. LATERAL ESQUERDA (05A..05D — com respiro limpo ao redor dos 2 suportes laterais de controle em 05C/05D!)
-    exc_ctrl_5c = [(-118.0, -42.0, 157.0, 187.0)]
-    exc_ctrl_5d = [(  42.0, 118.0, 157.0, 187.0)]
-    for cod, y1, y2, z1, z2, excs in [
-        ("05A", -143.0,  -1.0,  23.0, 121.0, []),
-        ("05B",    1.0, 143.0,  23.0, 121.0, []),
-        ("05C", -143.0,  -1.0, 123.0, 221.0, exc_ctrl_5c),
-        ("05D",    1.0, 143.0, 123.0, 221.0, exc_ctrl_5d),
+    # 1. LATERAL ESQUERDA (05A..05D — 100% contínua e limpa agora que os suportes de controle foram p/ o topo!)
+    for cod, y1, y2, z1, z2 in [
+        ("05A", -143.0,  -1.0,  23.0, 121.0),
+        ("05B",    1.0, 143.0,  23.0, 121.0),
+        ("05C", -143.0,  -1.0, 123.0, 221.0),
+        ("05D",    1.0, 143.0, 123.0, 221.0),
     ]:
-        _aplicar(cod, _campo_lat, y1, y2, z1, z2, 7.5, niveis_7, excs, 'YZ', x_ext_esq, +1.0)
+        _aplicar(cod, _campo_lat, y1, y2, z1, z2, 7.5, niveis_7, [], 'YZ', x_ext_esq, +1.0)
 
     # 2. LATERAL DIREITA (06A..06D — todas as áreas lisas ao redor dos meshes e parafusos da fonte!)
     _aplicar("06A", _campo_lat, -143.0, -1.0, 23.0, 121.0, 7.5, niveis_7,

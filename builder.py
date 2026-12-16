@@ -38,21 +38,21 @@ def construir_gabinete_completo():
         modulos_internos.criar_todos_pezinhos(paineis_dict["01A"], paineis_dict["01B"], furos_map)
     )
 
-    # C.2 - 4 Suportes Snap-Fit das Ventoinhas de 120 mm (09A..09D) + Exaustor do Radiador
+    # C.2 - 4 Suportes Snap-Fit das Ventoinhas de 120 mm FUNDIDOS em 01A/01B/02A/02B + Exaustor do Radiador
     modulos_lista.extend(
         modulos_internos.criar_suportes_fans_e_exaustor(
             paineis_dict["01A"], paineis_dict["01B"],
             paineis_dict["02A"], paineis_dict["02B"],
             paineis_dict["05C"], paineis_dict["06C"],
             paineis_dict["05D"], paineis_dict["06D"],
-            furos_map
+            pinos_map, furos_map
         )
     )
 
-    # C.2B - 2 Suportes Laterais Compactos para Controles de Xbox 360 / Series (20A e 20B em 05C/05D)
+    # C.2B - 2 Suportes Superiores Compactos para Controles de Xbox 360 / Series (20A e 20B em 02A/02B)
     modulos_lista.extend(
-        modulos_internos.criar_suportes_controles_xbox_lateral(
-            paineis_dict["05C"], paineis_dict["05D"], furos_map
+        modulos_internos.criar_suportes_controles_xbox_topo(
+            paineis_dict["02A"], paineis_dict["02B"], furos_map
         )
     )
 

@@ -167,13 +167,13 @@ ALT_USBC = 9.8                  # +0.8 mm folga PETG (era 9.0 mm -> imprimia ~8.
 LARG_USBC = 4.2                 # +0.8 mm folga PETG (era 3.4 mm -> imprimia ~3.0 mm, travava no USB-C!)
 
 DIST_USBC_HDMI = 5.6
-ALT_HDMI = 15.2                 # +1.0 mm folga PETG (era 14.2 mm -> bordas do HDMI batiam no material!)
+ALT_HDMI = 15.8                 # 15.0 mm reais da boca metálica + 0.8 mm folga PETG
 ACIMA_PCB_HDMI = 3.6            # +0.4 mm folga PETG acima do PCB (era 3.2 mm)
 AFUNDADO_PCB_HDMI = 2.7         # +0.4 mm folga PETG abaixo do PCB (era 2.3 mm)
 LARG_TOTAL_HDMI = ACIMA_PCB_HDMI + AFUNDADO_PCB_HDMI    # 6.3 mm
 
 DIST_HDMI_USB3 = 6.0
-ALT_USB3 = 14.2                 # +1.0 mm folga PETG (era 13.2 mm -> bordas do USB 3.0 batiam!)
+ALT_USB3 = 14.6                 # 13.8 mm reais da carcaça + 0.8 mm folga PETG
 ACIMA_PCB_USB3 = 3.9            # +0.4 mm folga PETG acima do PCB (era 3.5 mm)
 AFUNDADO_PCB_USB3 = 2.9         # +0.4 mm folga PETG abaixo do PCB (era 2.5 mm)
 LARG_TOTAL_USB3 = ACIMA_PCB_USB3 + AFUNDADO_PCB_USB3    # 6.8 mm
@@ -183,12 +183,17 @@ ALT_SD_NOMINAL = 27.4
 ALT_SD = 28.4                   # +1.0 mm folga no comprimento do leitor SD Card
 LARG_SD = 3.8                   # +0.8 mm folga na largura do leitor SD Card
 
-# Centros nominais FIXOS (preservam exatamente o passo real da placa-mãe LA-E892P!)
-c_rj45 = 6.00
-c_usbc = 21.50
-c_hdmi = 38.70
-c_usb3 = 58.40
-c_sd   = 82.70
+# Centros nominais CALIBRADOS POR PAQUÍMETRO/RÉGUA NA FOLHA A4 (deslocamento real abaixo dos topos antigos:
+#   RJ45: -4.0 mm -> topo 103.0, base 87.0, centro 95.0 mm (c_rj45 = 10.00)
+#   HDMI: -5.0 mm -> topo  68.9, base 53.9, centro 61.4 mm (c_hdmi = 43.60 | vão 18.1 mm do RJ45!)
+#   USB3: -7.0 mm -> topo  46.7, base 32.9, centro 39.8 mm (c_usb3 = 65.20 | vão  7.2 mm do HDMI!)
+#   SD:   -8.0 mm -> topo  28.0, base  0.6, centro 14.3 mm (c_sd   = 90.70 | vão  4.9 mm do USB3!)
+# Referência: z_topo_rj45 = 152.0 mm (Z_rel = 105.0 mm acima da borda inferior reta Z=0)
+c_rj45 = 10.00
+c_usbc = 24.00   # (Não utilizado — placa A315-53 não possui USB-C)
+c_hdmi = 43.60
+c_usb3 = 65.20
+c_sd   = 90.70
 
 # 12. Plaquinha USB 2.0 + P2 em formato de "L" + LEDs Indicadores
 LARG_USB2, ALT_USB2 = 13.2, 6.2
@@ -299,28 +304,33 @@ z_hdmi_real = z_topo_rj45 - c_hdmi                  # 113.30 mm
 z_usb3_real = z_topo_rj45 - c_usb3                  #  93.60 mm
 z_sd_real   = z_topo_rj45 - c_sd                    #  69.30 mm
 
-# Coordenadas reais extraídas diretamente das marcações de caneta na micro-grade 1 mm do gabarito A4:
-#   P1:  54.3 mm da borda traseira | 135.4 mm acima de Z=0 (furo Ø 3.0 mm)
-#   P2: 111.5 mm da borda traseira | 135.5 mm acima de Z=0 (furo Ø 3.0 mm)
-#   P5: 117.2 mm da borda traseira |   4.0 mm acima de Z=0 (furo Ø 4.0 mm)
-#   P6: 184.5 mm da borda traseira |  46.6 mm acima de Z=0 (furo Ø 4.0 mm)
+# Coordenadas reais calibradas (desrotacionadas -0.6° pelo traço de caneta nas portas + 5º parafuso P7 acima do HDMI!):
+#   P1:  54.3 mm da borda traseira | 135.4 mm acima de Z=0 (furo Ø 3.0 mm -> M2 x 4 mm)
+#   P2: 111.5 mm da borda traseira | 135.5 mm acima de Z=0 (furo Ø 3.0 mm -> M2 x 4 mm)
+#   P5: 118.6 mm da borda traseira |   3.3 mm acima de Z=0 (furo Ø 4.0 mm -> M2.5 x 5 mm)
+#   P6: 185.4 mm da borda traseira |  45.2 mm acima de Z=0 (furo Ø 4.0 mm -> M2.5 x 5 mm)
+#   P7:  14.5 mm da borda traseira |  79.6 mm acima de Z=0 (5º parafuso acima do HDMI -> M2.5 x 5 mm reserva!)
 y_p1 = y_borda_dir_pcb - 54.3                       #  93.20 mm
 z_p1 = z_base_pcb_real + 135.4                      # 182.40 mm
 
 y_p2 = y_borda_dir_pcb - 111.5                      #  36.00 mm
 z_p2 = z_base_pcb_real + 135.5                      # 182.50 mm
 
-y_p5 = y_borda_dir_pcb - 117.2                      #  30.30 mm
-z_p5 = z_base_pcb_real + 4.0                        #  51.00 mm
+y_p5 = y_borda_dir_pcb - 118.6                      #  28.90 mm
+z_p5 = z_base_pcb_real + 3.3                        #  50.30 mm
 
-y_p6 = y_borda_dir_pcb - 184.5                      # -37.00 mm
-z_p6 = z_base_pcb_real + 46.6                       #  93.60 mm
+y_p6 = y_borda_dir_pcb - 185.4                      # -37.90 mm
+z_p6 = z_base_pcb_real + 45.2                       #  92.20 mm
+
+y_p7 = y_borda_dir_pcb - 14.5                       # 133.00 mm (em 05D, 100% livre do espelho 11 e da fan 09D!)
+z_p7 = z_base_pcb_real + 76.9                       # 123.90 mm (8.0 mm acima do topo real do HDMI 68.9 mm!)
 
 COORDENADAS_PARAFUSOS_PLACA = {
     "P1": (y_p1, z_p1),
     "P2": (y_p2, z_p2),
     "P5": (y_p5, z_p5),
     "P6": (y_p6, z_p6),
+    "P7": (y_p7, z_p7),
 }
 
 # Coordenadas da Fonte

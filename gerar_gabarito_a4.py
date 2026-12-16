@@ -169,12 +169,12 @@ def construir_conteudo_pdf():
         cmds.append(f"{px:.3f} {py:.3f} l")
     cmds.append("h S Q")
 
-    # 6. Marcação das 4 portas traseiras reais sobre a linha X = 0 (RJ45, HDMI, USB 3.0, SD Card — sem USB-C)
+    # 6. Marcação das 4 portas traseiras reais sobre a linha X = 0 (dimensões nominais reais das carcaças metálicas!)
     portas_io = [
-        ("RJ45",  config.z_rj45_real - config.z_base_pcb_real, config.COMP_CARCACA_RJ45),
-        ("HDMI",  config.z_hdmi_real - config.z_base_pcb_real, config.ALT_HDMI),
-        ("USB3",  config.z_usb3_real - config.z_base_pcb_real, config.ALT_USB3),
-        ("SD",    config.z_sd_real   - config.z_base_pcb_real, config.ALT_SD_NOMINAL),
+        ("RJ45",  config.z_rj45_real - config.z_base_pcb_real, 16.0),
+        ("HDMI",  config.z_hdmi_real - config.z_base_pcb_real, 15.0),
+        ("USB3",  config.z_usb3_real - config.z_base_pcb_real, 13.8),
+        ("SD",    config.z_sd_real   - config.z_base_pcb_real, 27.4),
     ]
     cmds.append("q 0.80 w 0.15 0.15 0.15 RG 0.92 0.95 1.00 rg [] 0 d")
     for nome_p, zc_p, alt_p in portas_io:
@@ -242,7 +242,7 @@ def salvar_pdf(caminho_saida):
         ),
     ]
 
-    pdf = bytearray(b"%PDF-1.4\n")
+    pdf = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
     offsets = [0]
     for obj in objs:
         offsets.append(len(pdf))

@@ -103,21 +103,42 @@ def criar_pecas_de_teste():
     teste_03a_regua.scale = (larg_t03_x, comp_t03_y, esp_t03_z)
     bpy.ops.object.transform_apply(scale=True)
 
+    # Constrói TESTE_03A na EXATA orientação de 10_Modulo_Slide_Topo_IO_Botoes (z_ext=+6, z_int=0)
+    # e gira 180° em X ao final -> preserva 100% a quiralidade (NÃO espelha em Y!) e assenta plano em Z=0!
     dx_t03 = x_col - ((X_INI_MOD_TOPO + X_FIM_MOD_TOPO) / 2.0)
     x_ini_t03, x_deg_t03, x_fim_t03, y_io_t03, y_pcb_t03 = cortar_usb2_p2_caderno_exato(
         teste_03a_regua, (x_junta_dir - ESP_PILAR_DIR_USB) + dx_t03, y_t03a,
-        z_face_ext_topo=0.0, z_face_int_baixo=esp_t03_z,
+        z_face_ext_topo=esp_t03_z, z_face_int_baixo=0.0,
         incluir_botao=True, x_bot=X_BOTAO_POWER + dx_t03, pino_dir_na_parede=True
     )
+    bm_t03a = bmesh.new()
+    bm_t03a.from_mesh(teste_03a_regua.data)
+    for v in bm_t03a.verts:
+        # Rotação rígida 180° em torno da linha (Y = y_t03a, Z = esp_t03_z / 2) -> mantém X idêntico e vira face ext p/ Z=0!
+        v.co.y = 2.0 * y_t03a - v.co.y
+        v.co.z = esp_t03_z - v.co.z
+    bmesh.ops.recalc_face_normals(bm_t03a, faces=bm_t03a.faces[:])
+    bm_t03a.to_mesh(teste_03a_regua.data)
+    bm_t03a.free()
     pecas_teste.append(teste_03a_regua)
 
+    # Constrói TESTE_03B na EXATA orientação de 16_Trava_Formato_L_Placa_USB_P2 (dir_altura_z=-1.0)
+    # e gira 180° em X -> preserva 100% a quiralidade (alinha 100% com TESTE_03A e com a peça 10 real!)
     y_t03b = -16.0
     teste_03b_trava = criar_trava_usb_p2_medidas_caderno(
         "TESTE_03B_Trava_Formato_L_Placa_USB_P2",
         x_ini_t03, x_deg_t03, x_fim_t03, y_t03b, y_t03b + (y_pcb_t03 - y_io_t03),
-        0.0, +1.0, pino_dir_na_parede=True,
+        0.0, -1.0, pino_dir_na_parede=True,
         larg_y_custom=10.6, esp_ponte_custom=2.8
     )
+    bm_t03b = bmesh.new()
+    bm_t03b.from_mesh(teste_03b_trava.data)
+    for v in bm_t03b.verts:
+        v.co.y = 2.0 * y_t03b - v.co.y
+        v.co.z = -v.co.z
+    bmesh.ops.recalc_face_normals(bm_t03b, faces=bm_t03b.faces[:])
+    bm_t03b.to_mesh(teste_03b_trava.data)
+    bm_t03b.free()
     pecas_teste.append(teste_03b_trava)
 
     # --------------------------------------------------------------------------
@@ -202,7 +223,7 @@ def criar_pecas_de_teste():
         for cod, (yp, zp) in COORDENADAS_PARAFUSOS_PLACA.items()
     }
 
-    arestas_grafo = [("P6", "P5"), ("P5", "P2"), ("P2", "P1")]
+    arestas_grafo = [("P6", "P5"), ("P5", "P2"), ("P2", "P1"), ("P1", "P7")]
     larg_haste_g = 1.2  # 3 paredes de bico 0.4 mm (mínimo rígido p/ preservar distâncias!)
     alt_haste_g  = 1.2  # 6 camadas de 0.2 mm
     for a1, a2 in arestas_grafo:
@@ -235,7 +256,7 @@ def criar_pecas_de_teste():
             partes_grafo.append(bpy.context.active_object)
 
         alt_f = ALT_BASE_STANDOFF + (ALT_TOPO_STANDOFF if tem_colarinho else 0.0)
-        diam_f = DIAM_ROSCA_M25 if tem_colarinho else DIAM_FURO_PARAFUSO
+        diam_f = DIAM_ROSCA_M25 if (tem_colarinho or cod == "P7") else DIAM_FURO_PARAFUSO
         bpy.ops.mesh.primitive_cylinder_add(
             vertices=28, radius=diam_f / 2.0, depth=alt_f + 2.0,
             location=(gx, gy, alt_f / 2.0)
