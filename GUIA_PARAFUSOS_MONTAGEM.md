@@ -33,7 +33,7 @@
 | **Abraçadeiras da Fonte (`07A` e `07B`)** | **`M2.5 × 7 mm`** | **4** *(2 cada)* | Por fora da lateral direita **`06B`** | Cabeça embutida (`Ø 5,6 × 3,5 mm`), passa `2,5 mm` de parede (`Ø 2,9 mm`) e dá **`4,5 mm` de rosca** (`Ø 2,2 mm`) nas orelhas de `07A`/`07B`. |
 | **Trava em "L" USB/P2 (`16`)** | **`M2.5 × 7 mm`** | **2** | 1× por cima de **`10`** + 1× por fora de **`06C`** | Cabeça embutida (`3,5 mm`), passa `2,5 mm` e dá **`4,5 mm` de rosca** nos dois pilares da peça `16`. |
 | **Suporte Step-Down DC (`18`)** | **`M2.5 × 7 mm`** | **2** | Por fora da frente superior **`03B`** *(laterais do visor)* | Cabeça embutida (`3,5 mm`), passa `2,5 mm` e dá **`4,5 mm` de rosca** nas 2 orelhas de `18`. |
-| **Suportes Laterais Xbox 360 (`20A` e `20B`)** | **`M2.5 × 7 mm`** | **4** *(2 cada)* | Por fora através da base de **`20A`/`20B`** em **`05C`/`05D`** | Passa os `4,0 mm` da base (`Ø 2,9 mm`) e entra **`3,0 mm`** em rosca cega de `4,0 mm` (`Ø 2,2 mm`) dentro da parede de `6,0 mm` (zero invasão interna). |
+| **Suportes Superiores Xbox 360 (`20A` e `20B`)** | **`M2.5 × 7 mm`** | **4** *(2 cada)* | Por cima através da base de **`20A`/`20B`** em **`02A`/`02B`** | Passa os `4,0 mm` da base (`Ø 2,9 mm`) e entra **`3,0 mm`** em rosca cega de `4,0 mm` (`Ø 2,2 mm`) na ilha sólida do topo (zero invasão nas fans!). |
 
 ---
 
@@ -41,9 +41,9 @@
 
 - **16 painéis estruturais (`01A`–`06D`):** alinhamento por espigas (`8,0 × 3,6 mm`, folga `0,08 mm`) + travamento por **16 travas borboleta (`17A`–`17P`)** em cavidades cegas internas (`3,2 mm`).
 - **4 pés modulares (`08A`–`08D`):** encaixe por 2 espigas cada em `01A`/`01B`.
-- **4 molduras de ventoinha (`09A`–`09D`):** encaixe por espigas na base/topo + **4 travas elásticas *snap-fit*** (encaixe e click, segura `> 4 kg`).
+- **4 molduras/garras de ventoinha (`120 mm`):** agora **fundidas monoliticamente** direto em `01A`, `01B`, `02A` e `02B` (peça contínua sem pinos, cola ou parafusos extras, com **4 travas elásticas *snap-fit*** cada, segura `> 4 kg` mesmo de ponta-cabeça, e com recorte de `12 mm` sobre `X = ±50 mm` para encaixe livre das travas borboleta).
 - **Espelho traseiro (`11`) e módulo superior I/O (`10`):** trilhos deslizantes (*slide-in*, folga `0,20 mm`).
-- **Prendedores de cabo (`14A/14B`), suporte DC Jack (`15`) e badge 4 cores (`19A–D`):** encaixe *press-fit*.
+- **Prendedores de cabo (`14A/14B`), suporte DC Jack (`15`) e badges 4 cores (`19A–D` e `21A–D`):** encaixe *press-fit*.
 
 ---
 
@@ -51,4 +51,4 @@
 
 1. **Faça a primeira rosca antes da montagem final:** passe o parafuso uma vez devagar no furo de PETG (dando meia volta para frente e um quarto para trás) para abrir os filetes limpos sem esquentar o plástico.
 2. **Não force no final do curso:** como todos os parafusos `M2.5` têm trava-rosca azul e o PETG dá bastante atrito, pare assim que a cabeça encostar firme — não precisa apertar como se fosse metal.
-3. **Ordem prática na base/topo:** encaixe as **travas borboleta (`17A`–`17P`)** nos painéis `01A+01B` e `02A+02B` **antes** de colocar as molduras de ventoinha `09A`–`09D` por cima.
+3. **Ordem prática na base/topo:** encaixe as **travas borboleta (`17A`–`17P`)** juntando `01A+01B` e `02A+02B` (o colar das fans já tem recorte de `12 mm` bem sobre elas!) e depois basta clicar as 4 ventoinhas de `120 mm` nas garras *snap-fit*.

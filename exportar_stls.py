@@ -27,10 +27,10 @@ def _rotacao_impressao_rad(nome):
     Retorna a rotação (rx, ry, rz) em graus para colocar cada peça na melhor face
     de apoio na mesa de impressão (Z = 0, mínimo/zero suportes!):
     """
-    # Base (01A/B): face externa (-Z) já está p/ baixo -> 0° (pinos/cavidades p/ cima!)
+    # Base (01A/B): face externa (-Z) já está p/ baixo -> 0° (colar/garras das fans e pinos crescem p/ cima, 0 suportes!)
     if nome.startswith(("01A_", "01B_")):
         return (0.0, 0.0, 0.0)
-    # Topo (02A/B): virar 180° em X -> face externa (+Z) na mesa, cavidades p/ cima!
+    # Topo (02A/B): virar 180° em X -> face externa (+Z) na mesa, colar/garras das fans e cavidades p/ cima (0 suportes!)
     if nome.startswith(("02A_", "02B_")):
         return (180.0, 0.0, 0.0)
     # Frente (03A/B): deitar face externa (-Y) na mesa (+90° em X) -> cavidades e topografia perfeitas!
@@ -45,12 +45,6 @@ def _rotacao_impressao_rad(nome):
     # Lateral Direita (06A..D): deitar face externa (+X) na mesa (+90° em Y)
     if nome.startswith(("06A_", "06B_", "06C_", "06D_")):
         return (0.0, 90.0, 0.0)
-    # Molduras Fan Base (09A/B): já estão na orientação certa (colar plano p/ baixo, garras p/ cima!)
-    if nome.startswith(("09A_", "09B_")):
-        return (0.0, 0.0, 0.0)
-    # Molduras Fan Topo (09C/D): virar 180° em X -> colar plano na mesa, garras p/ cima (0 suportes!)
-    if nome.startswith(("09C_", "09D_")):
-        return (180.0, 0.0, 0.0)
     # Módulo Superior I/O (10): virar 180° em X -> face externa c/ ícones para baixo na mesa
     if nome.startswith("10_"):
         return (180.0, 0.0, 0.0)
@@ -60,9 +54,9 @@ def _rotacao_impressao_rad(nome):
     # Badges 4 cores (19A..D e 21A..D): FACE COLORIDA (-Y) PARA BAIXO NA MESA (+90° em X -> acabamento liso PEI!)
     if nome.startswith(("19A_", "19B_", "19C_", "19D_", "21A_", "21B_", "21C_", "21D_")):
         return (90.0, 0.0, 0.0)
-    # Suportes laterais Xbox 360 (20A/B): deitar de lado (+90° em X) -> camadas acompanham os ganchos (máx. força, 0 suportes!)
+    # Suportes superiores Xbox 360 (20A/B): já estão na orientação ótima apoiados na base plana (0° -> 0 suportes!)
     if nome.startswith(("20A_", "20B_")):
-        return (90.0, 0.0, 0.0)
+        return (0.0, 0.0, 0.0)
     # Abraçadeiras da fonte (07A/B): deitar no plano de encaixe da parede direita (+90° em Y)
     if nome.startswith(("07A_", "07B_")):
         return (0.0, 90.0, 0.0)

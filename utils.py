@@ -511,7 +511,7 @@ def cortar_mesh_quadrado_parede(painel, plano, lim_1_min, lim_1_max, lim_2_min, 
         aplicar_booleana(painel, ferramenta, 'DIFFERENCE', rapido_manifold=True)
 
 
-def cortar_mesh_quadrado_total_fan(painel, x_centro, cy, z_painel_c, tem_radiador_esq=False):
+def cortar_mesh_quadrado_total_fan(painel, x_centro, cy, z_painel_c, tem_radiador_esq=False, ilha_suporte_ctrl=False):
     itens = []
     tam = TAM_FURO_MESH_PAREDE    # 3.2 mm
     passo = PASSO_MESH_PAREDE      # 4.8 mm
@@ -519,6 +519,9 @@ def cortar_mesh_quadrado_total_fan(painel, x_centro, cy, z_painel_c, tem_radiado
     for ix in range(i_x_min, 11):
         px = x_centro + (ix * passo)
         for iy in range(-11, 12):
+            # Ilha sólida central (54.4 x 35.2 mm) sobre o cubo morto do motor da fan p/ suportes de controle no topo!
+            if ilha_suporte_ctrl and abs(ix) <= 5 and abs(iy) <= 3:
+                continue
             py = cy + (iy * passo)
             itens.append(((px, py, z_painel_c), (tam, tam, ESP_PAREDE * 3.0)))
     ferramenta = _criar_grade_cubos_bmesh("Mesh_Fan_Temp", itens)
