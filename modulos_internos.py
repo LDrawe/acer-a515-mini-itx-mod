@@ -287,14 +287,15 @@ def criar_suportes_controles_xbox_topo(topo_frontal, topo_traseiro, furos_map):
         ("20A_Suporte_Topo_Controle_Xbox360_Frente", topo_frontal,  CENTROS_Y_FANS[0]),  # -62.0 mm
         ("20B_Suporte_Topo_Controle_Xbox360_Tras",   topo_traseiro, CENTROS_Y_FANS[1]),  # +62.0 mm
     ]:
-        # Base plana discreta (52.0 x 32.0 x 4.0 mm) apoiada sobre a ilha sólida central do mesh
+        # Base plana discreta (54.0 x 32.0 x 4.0 mm) apoiada 100% sobre a ilha sólida central (54.4 x 35.2 mm) do mesh
         bpy.ops.mesh.primitive_cube_add(size=1, location=(X_CENTRO_FANS, cy_ctrl, z_topo_ext + 2.0))
         sup_obj = bpy.context.active_object
         sup_obj.name = nome_sup
-        sup_obj.scale = (52.0, 32.0, 4.0)
+        sup_obj.scale = (54.0, 32.0, 4.0)
         bpy.ops.object.transform_apply(scale=True)
 
-        # Perfil YZ suave de cada berço (altura máx 26 mm, inclinação ergonômica ~15° p/ trás, vão central 34 mm livre p/ pilhas do 360!)
+        # Perfil YZ suave de cada berço (altura máx 26 mm, inclinação ergonômica ~15° p/ trás,
+        # vão central 40.0 mm livre p/ pilhas AA do Xbox 360 sem fio [35-36 mm] e ótimo apoio p/ GameSir Nova Lite!)
         pts_berco_yz = [
             (cy_ctrl - 16.0, z_topo_ext + 3.5),
             (cy_ctrl - 16.0, z_topo_ext + 12.5),
@@ -308,9 +309,9 @@ def criar_suportes_controles_xbox_topo(topo_frontal, topo_traseiro, furos_map):
             (cy_ctrl + 16.0, z_topo_ext + 24.0),
             (cy_ctrl + 16.0, z_topo_ext + 3.5),
         ]
-        # 2 braços de berço nas pontas (X = ±21 mm, 8.0 mm de espessura cada -> 34 mm abertos no centro!)
-        for dx_b in [-21.0, 21.0]:
-            braco = extrudar_perfil_2d_yz("Berco_Xbox360_Topo", pts_berco_yz, X_CENTRO_FANS + dx_b, 8.0)
+        # 2 braços de berço nas pontas (X = ±23.5 mm, 7.0 mm de espessura cada -> 40.0 mm abertos no centro, 54.0 mm externos!)
+        for dx_b in [-23.5, 23.5]:
+            braco = extrudar_perfil_2d_yz("Berco_Xbox360_Topo", pts_berco_yz, X_CENTRO_FANS + dx_b, 7.0)
             aplicar_booleana(sup_obj, braco, 'UNION')
 
         # 2 furos passantes Ø 2.9 mm na base (X = ±11 mm) p/ 2x M2.5 x 7 mm entrando 3 mm em rosca cega de 4 mm em 02A/02B!
